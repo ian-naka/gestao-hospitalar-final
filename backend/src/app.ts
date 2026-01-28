@@ -1,0 +1,34 @@
+import 'dotenv/config';
+import express, { Application, Request, Response } from 'express';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import path from 'path';
+
+import conn from './db/conn'
+
+const app: Application = express();
+
+// middlewares
+app.use(express.json()); 
+app.use(cookieParser());
+app.use(cors({
+    credentials: true, 
+    origin: 'http://localhost:5117' 
+}));
+
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// rotas
+app.get('/', (req: Request, res: Response) => {
+    res.send('API do Hospital rodando com TypeScript! ');
+});
+
+const PORT = process.env.PORT || 3000;
+
+conn().then(() => {
+    app.listen(PORT, () => {
+        console.log(`Servidor rodando na porta: ${PORT}`);
+    });
+}).catch((err) => {
+    console.log("Erro ao iniciar o servidor: " + err);
+});
