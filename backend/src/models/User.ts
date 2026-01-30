@@ -6,6 +6,7 @@ export interface userInterface extends Document {
     name: string;
     email: string;
     passwordHash: string;
+    phone: string;
     role: 'Patient' | 'Doctor' | 'Secretary'; // opcoes para user
     createdAt: Date;
 }
@@ -20,6 +21,10 @@ const UserSchema: Schema = new Schema({
         type: String, 
         required: true, 
         unique: true // o e-mail será único
+    },
+    phone: {
+        type: String,
+        required: true
     },
     passwordHash: { 
         type: String, 
