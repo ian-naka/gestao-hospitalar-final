@@ -1,0 +1,80 @@
+import mongoose, { Schema, Document, Model } from 'mongoose';
+
+
+// Nessa parte do código estamos definindo a estrutura do User, com os atributos abaixo.
+export interface userInterface extends Document { 
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: 'Patient' | 'Doctor' | 'Secretary'; // opcoes para user
+    createdAt: Date;
+}
+
+// Cria um Schema (Model) no banco
+const UserSchema: Schema = new Schema({
+    name: { 
+        type: String, 
+        required: true 
+    },
+    email: { 
+        type: String, 
+        required: true, 
+        unique: true // o e-mail será único
+    },
+    passwordHash: { 
+        type: String, 
+        required: true 
+    },
+}, { 
+    discriminatorKey: 'role', 
+    timestamps: true,  // cria campos de createdAt updatedAt   
+    collection: 'users'       
+});
+
+export const User = mongoose.model<userInterface>('User', UserSchema);
+
+// subclasses
+
+export interface userPatient extends userInterface {
+    cpf: string;
+    medicalInsurance?: string;
+}
+
+export const Patient = User.discriminator<userPatient>('Patient', new Schema({
+    cpf: { 
+        type: String, 
+        required: true, 
+        unique: true 
+    },
+    medicalInsurance: { 
+        type: String 
+    }
+}));
+
+export interface userDoctor extends userInterface {
+    crm: string;
+    specialties: string[];
+    status: boolean;
+}
+
+export const Doctor = User.discriminator<userDoctor>('Doctor', new Schema({
+    crm: { // credencial de médico
+        type: String, 
+        required: true, 
+        unique: true },
+
+    specialties: [{ //especialidades de médico 
+         type: String }],
+
+    status: { //inatividade do médico ou não
+        type: Boolean,
+         default: true }
+}));
+
+export interface userSecretary extends userInterface {
+    period: string; // periodo de atividade
+}
+
+export const Secretary = User.discriminator<userSecretary>('Secretary', new Schema({
+    period: { type: String }
+}));

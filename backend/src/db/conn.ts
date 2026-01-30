@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 
 async function main() {
     try {
-        const dbUri = process.env.MONGO_URI || 'mongodb://localhost:27017/hospital_db'; // atribui a conexão ao dbUri
-        await mongoose.connect(dbUri);
+        const db = process.env.MONGO_URI || 'mongodb://localhost:27017/hospital_db'; // atribui a conexão ao db
+        await mongoose.connect(db);
         console.log('Conectamos no MongoDB!');
     } catch (err) {
         console.log(` Erro ao conectar no Mongo: ${err}`);
