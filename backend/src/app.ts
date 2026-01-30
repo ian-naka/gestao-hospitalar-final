@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import path from 'path';
 
 import conn from './db/conn'
+import authRoutes from './routes/authRoutes'
 
 const app: Application = express();
 
@@ -19,9 +20,7 @@ app.use(cors({
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // rotas
-app.get('/', (req: Request, res: Response) => {
-    res.send('API do Hospital rodando com TypeScript! ');
-});
+app.use('/auth', authRoutes)
 
 const PORT = process.env.PORT || 3000;
 
