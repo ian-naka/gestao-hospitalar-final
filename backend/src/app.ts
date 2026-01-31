@@ -6,7 +6,7 @@ import path from 'path';
 
 import conn from './db/conn'
 import authRoutes from './routes/authRoutes'
-
+import secretaryRoutes from './routes/secretaryRoutes'
 const app: Application = express();
 
 // middlewares
@@ -21,6 +21,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // rotas
 app.use('/auth', authRoutes)
+app.use('/secretary', secretaryRoutes)
 
 const PORT = process.env.PORT || 3000;
 
