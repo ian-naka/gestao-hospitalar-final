@@ -2,8 +2,10 @@ import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import { User, Patient, Doctor, Secretary } from '../models/User'
 import { z, ZodError } from 'zod';
-import createUserToken from '../helpers/create-user-token'
 import jwt from 'jsonwebtoken';
+
+import createUserToken from '../helpers/create-user-token';
+import getToken from '../helpers/get-token';
 
 // regras de validacao via zod
 const registerSchema = z.object({
@@ -21,6 +23,11 @@ const registerSchema = z.object({
 }).refine((data) => data.password === data.confirmpassword, {
     message: "As senhas não coincidem.",
     path: ["confirmpassword"], 
+});
+
+const loginSchema = z.object({
+    email: z.string().email("Insira um e-mail válido."),
+    password: z.string().min(1, "A senha é obrigatória.")
 });
 
 export default class authController {
@@ -91,5 +98,58 @@ static async register(req: Request, res: Response): Promise<void> {
             console.error(error);
             res.status(500).json({ message: error.message || 'Erro no servidor.' });
         }
+    }
+
+static async login(req: Request, res: Response): Promise<void> {
+        try {
+            const { email, password } = loginSchema.parse(req.body);
+            const user = await User.findOne({ email });
+
+            if (!user) {
+                res.status(422).json({ message: 'E-mail ou senha incorretos!' });
+                return;
+            }
+
+            const checkPassword = await bcrypt.compare(password, user.passwordHash);
+
+            if (!checkPassword) {
+                res.status(422).json({ message: 'E-mail ou senha incorretos!' });
+                return;
+            }
+
+            await createUserToken(user, req, res);
+
+        } catch (error: any) {
+            if (error instanceof ZodError) {
+                res.status(422).json({ 
+                    message: "Dados inválidos", 
+                    errors: error.issues.map((issue) => issue.message) 
+                });
+                return;
+            }
+            res.status(500).json({ message: 'Erro ao realizar login.' });
+        }
+    }
+
+    static async checkUser(req: Request, res: Response): Promise<void> {
+        let currentUser;
+        if (req.headers.authorization) {
+            
+            const token = getToken(req);
+            
+            try {
+                if (!token) throw new Error("Token não encontrado");
+
+                const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as { id: string };
+                currentUser = await User.findById(decoded.id).select('-passwordHash');
+
+            } catch (error) {
+                currentUser = null;
+            }
+
+        } else {
+            currentUser = null;
+        }
+        res.status(200).send(currentUser);
     }
 }
