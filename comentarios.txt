@@ -1,0 +1,5 @@
+npm install -D typescript ts-node @types/node @types/express @types/cors @types/cookie-parser @types/bcryptjs @types/jsonwebtoken @types/multer @types/mongoose
+npx ts-node src/db/seed.ts
+
+Email: admin@hospital.com
+Senha: admin123

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import { boolean } from 'zod';
 
 
 // Nessa parte do código estamos definindo a estrutura do User, com os atributos abaixo.
@@ -43,6 +44,7 @@ export const User = mongoose.model<userInterface>('User', UserSchema);
 export interface userPatient extends userInterface {
     cpf: string;
     medicalInsurance?: string;
+    receiveVisitors: boolean;
 }
 
 export const Patient = User.discriminator<userPatient>('Patient', new Schema({
@@ -53,6 +55,10 @@ export const Patient = User.discriminator<userPatient>('Patient', new Schema({
     },
     medicalInsurance: { 
         type: String 
+    },
+    receiveVisitors: {
+        type: boolean,
+        default: true
     }
 }));
 
