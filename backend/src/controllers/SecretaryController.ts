@@ -89,6 +89,43 @@ export default class SecretaryController {
             res.status(500).json({ message: error.message || 'Erro no servidor.' });
         }
     }
+    static async updateDoctorStatus(req: Request, res: Response): Promise<void> {
+        try {
+            const { id } = req.params; //id do médico
+            const { status } = req.body; //ativo ou inativo
 
+            //validacao simples para variavel booleana
+            if (typeof status !== 'boolean') {
+                res.status(422).json({ message: "O status deve ser booleano (true/false)." });
+                return;
+            }
+
+            //realizar a busca apenas se for do tipo doctor
+            const doctor = await Doctor.findById(id);
+
+            //validacao para ver se encontra medico
+            if (!doctor) {
+                res.status(404).json({ message: "Médico não encontrado!" });
+                return;
+            }
+
+            //atualiza status
+            doctor.status = status;
+            await doctor.save();
+
+            const statusMsg = status ? "ativado" : "inativado";
+            res.status(200).json({ 
+                message: `O médico ${doctor.name} foi ${statusMsg} com sucesso!`,
+                doctor: {
+                    id: doctor._id,
+                    name: doctor.name,
+                    status: doctor.status
+                }
+            });
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao atualizar status do médico." });
+        }
+    }
     static async checkVisitStatus(req: Request, res: Response) { /* ... */ }
 }

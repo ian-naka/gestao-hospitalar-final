@@ -42,6 +42,14 @@ static async login(req: Request, res: Response): Promise<void> {
                 return;
             }
 
+            if (user.role === 'Doctor') {
+                const doctorUser = user as any; 
+                if (doctorUser.status === false) {
+                    res.status(403).json({ message: 'Sua conta está inativa. Contate a administração.' });
+                    return;
+                }
+            }
+
             const checkPassword = await bcrypt.compare(password, user.passwordHash);
 
             if (!checkPassword) {
