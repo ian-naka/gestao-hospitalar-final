@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { DoctorSchedule } from '../models/DoctorSchedule';
-import { User } from '../models/User';
+import { User, Patient } from '../models/User';
 import { z, ZodError } from 'zod';
 import getToken from '../helpers/get-token';
 import jwt from 'jsonwebtoken';
@@ -83,6 +83,62 @@ export default class DoctorController {
             res.status(200).json({ message: "Dia removido da agenda." });
         } catch (error) {
             res.status(500).json({ message: "Erro ao remover dia." });
+        }
+    }
+
+    static async updateHospitalization(req: Request, res: Response): Promise<void> {
+        try {
+            const { patientId } = req.params;
+            const { isHospitalized, receiveVisitors, room } = req.body;
+
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { role: string };
+
+            if (decoded.role !== 'Doctor') {
+                res.status(403).json({ message: "Apenas médicos gerenciam internações." });
+                return;
+            }
+
+            const patient = await Patient.findById(patientId);
+            
+            if (!patient) {
+                res.status(404).json({ message: "Paciente não encontrado." });
+                return;
+            }
+
+            if (room) {
+                const roomRegex = /^\d{3,4}(?:-[A-Z])?$/;
+
+                if (!roomRegex.test(room)) {
+                    res.status(422).json({ 
+                        message: "Número do quarto inválido. Use o padrão '101' ou '101-A'." 
+                    });
+                    return;
+                }
+                patient.roomNumber = room;
+            }
+
+            if (typeof isHospitalized === 'boolean') patient.isHospitalized = isHospitalized;
+            if (typeof receiveVisitors === 'boolean') patient.receiveVisitors = receiveVisitors;
+            if (room) patient.roomNumber = room;
+
+            if (isHospitalized === false) {
+                patient.roomNumber = undefined;
+                patient.receiveVisitors = false;
+            }
+
+            await patient.save();
+
+            const statusVisita = patient.receiveVisitors ? "LIBERADA" : "BLOQUEADA";
+            const statusInternacao = patient.isHospitalized ? `INTERNADO (Quarto ${patient.roomNumber})` : "ALTA MÉDICA";
+
+            res.status(200).json({ 
+                message: `Status atualizado: ${statusInternacao}. Visitas: ${statusVisita}`,
+                patient
+            });
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao atualizar internação." });
         }
     }
 }

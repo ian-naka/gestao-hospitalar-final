@@ -45,6 +45,8 @@ export interface userPatient extends userInterface {
     cpf: string;
     medicalInsurance?: string;
     receiveVisitors: boolean;
+    isHospitalized?: boolean;      
+    roomNumber?: string;
 }
 
 export const Patient = User.discriminator<userPatient>('Patient', new Schema({
@@ -58,7 +60,15 @@ export const Patient = User.discriminator<userPatient>('Patient', new Schema({
     },
     receiveVisitors: {
         type: boolean,
-        default: true
+        default: false
+    },
+    isHospitalized: { 
+        type: Boolean, 
+        default: false 
+    }, 
+    roomNumber: {
+        type: String,
+        required: false 
     }
 }));
 

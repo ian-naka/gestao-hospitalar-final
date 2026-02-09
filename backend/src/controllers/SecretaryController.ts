@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, Patient, Doctor } from '../models/User';
 import { z, ZodError } from 'zod';
+import { validateCPF } from '../helpers/validate-cpf';
 
 const registerSchema = z.object({
     name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres."),
@@ -39,6 +40,7 @@ export default class SecretaryController {
                     return;
                 }
             }
+
             if (role === 'Doctor' && validatedData.crm) {
                 if (await Doctor.findOne({ crm: validatedData.crm })) {
                     res.status(422).json({ message: 'CRM já cadastrado!' });
@@ -53,6 +55,16 @@ export default class SecretaryController {
 
             if (role === 'Patient') {
                 if (!validatedData.cpf) throw new Error("CPF é obrigatório para pacientes.");
+                
+                if (!validateCPF(validatedData.cpf)) {
+                    res.status(422).json({ message: "CPF inválido! Verifique os números digitados." });
+                    return;
+                }
+                const cpfExists = await Patient.findOne({ cpf: validatedData.cpf });
+                if (cpfExists) {
+                    res.status(422).json({ message: "Este CPF já está sendo utilizado por outro paciente!" });
+                    return;
+                }
                 newUser = new Patient({
                     name, email, phone, passwordHash, role,
                     cpf: validatedData.cpf,
@@ -127,5 +139,41 @@ export default class SecretaryController {
             res.status(500).json({ message: "Erro ao atualizar status do médico." });
         }
     }
-    static async checkVisitStatus(req: Request, res: Response) { /* ... */ }
+
+    static async checkVisitorStatus(req: Request, res: Response): Promise<void> {
+        try {
+            const { cpf } = req.params;
+            const patient = await Patient.findOne({ cpf: cpf });
+
+            if (!patient) {
+                res.status(404).json({ message: "Paciente não encontrado." });
+                return;
+            }
+
+            if (!patient.isHospitalized) {
+                res.status(200).json({ 
+                    status: "OUT", 
+                    message: "Este paciente não consta como internado no momento." 
+                });
+                return;
+            }
+
+            if (patient.receiveVisitors) {
+                res.status(200).json({ 
+                    status: "ALLOWED", 
+                    message: `VISITA LIBERADA! Dirija-se ao quarto ${patient.roomNumber}.`,
+                    patientName: patient.name
+                });
+            } else {
+                res.status(200).json({ 
+                    status: "DENIED", 
+                    message: "VISITA NÃO AUTORIZADA pelo corpo clínico no momento.",
+                    patientName: patient.name
+                });
+            }
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao verificar visitas." });
+        }
+    }
 }
