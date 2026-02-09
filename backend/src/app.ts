@@ -9,7 +9,9 @@ import authRoutes from './routes/authRoutes'
 import secretaryRoutes from './routes/secretaryRoutes'
 import doctorRoutes from './routes/doctorRoutes'
 import pacientRoutes from './routes/pacientRoutes'
+import documentRoutes from './routes/documentRoutes';
 import { Appointment } from './models/Appointment';
+
 
 const app: Application = express();
 
@@ -28,6 +30,7 @@ app.use('/auth', authRoutes)
 app.use('/secretary', secretaryRoutes)
 app.use('/doctor', doctorRoutes)
 app.use('/appointments', pacientRoutes)
+app.use('/documents', documentRoutes)
 
 const PORT = process.env.PORT || 3000;
 

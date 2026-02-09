@@ -92,4 +92,48 @@ static async login(req: Request, res: Response): Promise<void> {
         }
         res.status(200).send(currentUser);
     }
+
+    static async editUser(req: Request, res: Response): Promise<void> {
+        try {
+            const { phone, password, confirmpassword, name, email } = req.body;
+
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+            const userId = decoded.id;
+
+            const user = await User.findById(userId);
+
+            if (!user) {
+                res.status(422).json({ message: 'Usuário não encontrado!' });
+                return;
+            }
+
+            if (name || email) {
+                res.status(422).json({ 
+                    message: "Por segurança, Nome e E-mail só podem ser alterados presencialmente na secretaria." 
+                });
+                return;
+            }
+            if (phone) user.phone = phone;
+
+
+            if (password) {
+                if (password !== confirmpassword) {
+                    res.status(422).json({ message: 'As senhas não conferem!' });
+                    return;
+                } else if (password === confirmpassword && password != null) {
+                    const salt = await bcrypt.genSalt(12);
+                    const passwordHash = await bcrypt.hash(password, salt);
+                    user.passwordHash = passwordHash;
+                }
+            }
+
+            await user.save();
+
+            res.status(200).json({ message: 'Dados de contato / segurança atualizados com sucesso!' });
+
+        } catch (error) {
+            res.status(500).json({ message: 'Erro ao atualizar usuário.' });
+        }
+    }
 }
