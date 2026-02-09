@@ -8,6 +8,8 @@ import conn from './db/conn'
 import authRoutes from './routes/authRoutes'
 import secretaryRoutes from './routes/secretaryRoutes'
 import doctorRoutes from './routes/doctorRoutes'
+import pacientRoutes from './routes/pacientRoutes'
+import { Appointment } from './models/Appointment';
 
 const app: Application = express();
 
@@ -25,6 +27,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/auth', authRoutes)
 app.use('/secretary', secretaryRoutes)
 app.use('/doctor', doctorRoutes)
+app.use('/appointments', pacientRoutes)
 
 const PORT = process.env.PORT || 3000;
 
