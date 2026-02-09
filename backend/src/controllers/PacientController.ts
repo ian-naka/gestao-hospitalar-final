@@ -183,6 +183,78 @@ export default class AppointmentController {
         }
     }
 
+    static async completeAppointment(req: Request, res: Response): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { notes } = req.body; //essa é a evolucao do paciente
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string, role: string };
+
+            //somente medicos podem concluir consultas
+            if (decoded.role !== 'Doctor') {
+                res.status(403).json({ message: "Apenas médicos podem realizar esta ação." });
+                return;
+            }
+
+            const appointment = await Appointment.findById(id);
+
+            if (!appointment) {
+                res.status(404).json({ message: "Consulta não encontrada." });
+                return;
+            }
+
+            //medico so pode mexer na propria consulta
+            if (appointment.doctor.toString() !== decoded.id) {
+                res.status(403).json({ message: "Esta consulta não pertence a você." });
+                return;
+            }
+
+            //consulta ja finalizada ou cancelada
+            if (appointment.status !== 'Scheduled') {
+                res.status(422).json({ message: "Esta consulta já foi finalizada ou cancelada." });
+                return;
+            } 
+
+            //atualiza dados
+            appointment.status = 'Completed';
+            appointment.notes = notes || "Consulta realizada sem observações adicionais."; 
+            
+            await appointment.save();
+
+            res.status(200).json({ 
+                message: "Consulta concluída e prontuário salvo!",
+                appointment 
+            });
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao concluir consulta." });
+        }
+    }
+
+    //visualizar historico do paciente
+    static async getPatientHistory(req: Request, res: Response): Promise<void> {
+        try {
+            const { patientId } = req.params;
+            
+            //busca todas as consultas concluidas do paciente
+            const history = await Appointment.find({ 
+                patient: patientId,
+                status: 'Completed' 
+            })
+            .populate('doctor', 'name crm specialties') //mostra qual medico atendey
+            .sort({ date: -1 }); 
+
+            res.status(200).json({
+                message: "Histórico médico recuperado.",
+                count: history.length,
+                history
+            });
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao buscar histórico." });
+        }
+    }
+
 }
 
 //auxiliares

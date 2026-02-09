@@ -8,4 +8,6 @@ router.get('/availability/:doctorId', checkToken, PacientController.getAvailable
 router.post('/schedule', checkToken, PacientController.scheduleAppointment);
 router.get('/my-appointments', checkToken, PacientController.getMyAppointments);
 router.delete('/:id', checkToken, PacientController.cancelAppointment); 
+router.patch('/complete/:id', checkToken, PacientController.completeAppointment);
+router.get('/patient-history/:patientId', checkToken, PacientController.getPatientHistory);
 export default router;
