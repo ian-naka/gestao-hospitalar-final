@@ -109,6 +109,80 @@ export default class AppointmentController {
             res.status(500).json({ message: "Erro ao agendar consulta." });
         }
     }
+    static async getMyAppointments(req: Request, res: Response): Promise<void> {
+        try {
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string, role: string };
+            const userId = decoded.id;
+            const userRole = decoded.role;
+
+            let appointments;
+
+            if (userRole === 'Patient') {
+                //para paciente, ver agendamento e ver quem é médico
+                appointments = await Appointment.find({ patient: userId })
+                    .populate('doctor', 'name crm specialties') //traz nome, crm e especialidade do medico
+                    .sort({ date: 1 }); //ordena pelos mais recentes
+            } else if (userRole === 'Doctor') {
+                //para medico ver agenda e paciente
+                appointments = await Appointment.find({ doctor: userId })
+                    .populate('patient', 'name phone cpf') //nome e contato do paciente
+                    .sort({ date: 1 });
+            } else {
+                res.status(403).json({ message: "Acesso não autorizado." });
+                return;
+            }
+
+            res.status(200).json({ 
+                message: "Consultas encontradas.",
+                count: appointments.length,
+                appointments 
+            });
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao buscar consultas." });
+        }
+    }
+
+    static async cancelAppointment(req: Request, res: Response): Promise<void> {
+        try {
+            const { id } = req.params; //id da consulta
+
+            ///identificacao de quem está pedindo o cancelamento
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string, role: string };
+            const userId = decoded.id;
+
+            const appointment = await Appointment.findById(id);
+
+            if (!appointment) {
+                res.status(404).json({ message: "Consulta não encontrada." });
+                return;
+            }
+
+            //validacao para o paciente cancelar SOMENTE sua consulta
+            if (appointment.patient.toString() !== userId && appointment.doctor.toString() !== userId) {
+                res.status(403).json({ message: "Você não tem permissão para cancelar esta consulta." });
+                return;
+            }
+
+            //verifica se ja nao estava cancelada
+            if (appointment.status === 'Canceled') {
+                res.status(422).json({ message: "Esta consulta já foi cancelada." });
+                return;
+            }
+
+            //atualiza status
+            appointment.status = 'Canceled';
+            await appointment.save();
+
+            res.status(200).json({ message: "Consulta cancelada com sucesso!" });
+
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao cancelar consulta." });
+        }
+    }
+
 }
 
 //auxiliares
