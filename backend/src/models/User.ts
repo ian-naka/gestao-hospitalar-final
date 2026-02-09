@@ -8,6 +8,7 @@ export interface userInterface extends Document {
     email: string;
     passwordHash: string;
     phone: string;
+    image?: string;
     role: 'Patient' | 'Doctor' | 'Secretary'; // opcoes para user
     createdAt: Date;
 }
@@ -31,6 +32,7 @@ const UserSchema: Schema = new Schema({
         type: String, 
         required: true 
     },
+    image: { type: String },
 }, { 
     discriminatorKey: 'role', 
     timestamps: true,  // cria campos de createdAt updatedAt   

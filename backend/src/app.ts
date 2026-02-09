@@ -12,7 +12,8 @@ import authRoutes from './routes/authRoutes'
 import secretaryRoutes from './routes/secretaryRoutes'
 import doctorRoutes from './routes/doctorRoutes'
 import pacientRoutes from './routes/pacientRoutes'
-import documentRoutes from './routes/documentRoutes';
+import documentRoutes from './routes/documentRoutes'
+import imageRoutes from './routes/imageRoutes';
 import { Appointment } from './models/Appointment';
 
 
@@ -50,6 +51,7 @@ app.use('/secretary', secretaryRoutes)
 app.use('/doctor', doctorRoutes)
 app.use('/appointments', pacientRoutes)
 app.use('/documents', documentRoutes)
+app.use('/images', imageRoutes);
 
 const PORT = process.env.PORT || 3000;
 

@@ -97,6 +97,11 @@ static async login(req: Request, res: Response): Promise<void> {
         try {
             const { phone, password, confirmpassword, name, email } = req.body;
 
+            let image = '';
+            if (req.file) {
+                image = req.file.filename;
+            }
+
             const token = getToken(req);
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
             const userId = decoded.id;
@@ -116,6 +121,9 @@ static async login(req: Request, res: Response): Promise<void> {
             }
             if (phone) user.phone = phone;
 
+            if (image) {
+                user.image = image; 
+            }
 
             if (password) {
                 if (password !== confirmpassword) {
