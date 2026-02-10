@@ -1,18 +1,19 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 
 //importa componentes
-import Navbar from './layout/Navbar';
-import Footer from './layout/Footer';
-import Container from './layout/Container';
+import Navbar from './components/layout/Navbar';
+import Footer from './components/layout/Footer';
+import Container from './components/layout/Container';
 
 import Login from './pages/Auth/Login';
-
+import { UserProvider } from './context/UserContext';
 
 function App() {
   return (
     <Router>
-
+      
       <div className="flex flex-col min-h-screen bg-gray-50">
+      <UserProvider>
         <Navbar />
         <Container>
           <Routes>
@@ -21,7 +22,7 @@ function App() {
           </Routes>
         </Container>
         <Footer />
-        
+      </UserProvider>  
       </div>
     </Router>
   );
