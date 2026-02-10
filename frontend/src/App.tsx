@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 //importa componentes
 import Navbar from './components/layout/Navbar';
@@ -6,7 +6,16 @@ import Footer from './components/layout/Footer';
 import Container from './components/layout/Container';
 
 import Login from './pages/Auth/Login';
-import { UserProvider } from './context/UserContext';
+import Home from './pages/Home';
+import { UserProvider, Context } from './context/UserContext';
+import React, { useContext } from 'react';
+
+function PrivateRoute({ children }: { children: React.ReactNode }) {
+  const { authenticated } = useContext(Context);
+  
+
+  return authenticated ? <>{children}</> : <Navigate to="/login" />;
+}
 
 function App() {
   return (
@@ -17,8 +26,12 @@ function App() {
         <Navbar />
         <Container>
           <Routes>
-            <Route path="/" element={<Login />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/" element={
+                <PrivateRoute>
+                  <Home />
+                </PrivateRoute>
+              } />
           </Routes>
         </Container>
         <Footer />

@@ -18,7 +18,7 @@ export default function useAuth() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function login(user: any) {
     try {
-      const data = await api.post('/users/login', user).then((response) => {
+      const data = await api.post('/auth/login', user).then((response) => {
         return response.data;
       });
 
