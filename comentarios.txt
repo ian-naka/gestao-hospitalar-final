@@ -3,3 +3,19 @@ npx ts-node src/db/seed.ts
 
 Email: admin@hospital.com
 Senha: admin123
+
+
+# 1. Volte para a pasta raiz (onde estão as pastas 'backend' e 'uploads')
+cd ..
+
+# 2. Crie o projeto frontend (usando React + TypeScript)
+npm create vite@latest frontend -- --template react-ts
+
+# 3. Entre na nova pasta
+cd frontend
+
+# 4. Instale as dependências básicas
+npm install
+
+# 5. Instale o "Kit Essencial" (Roteador + Cliente HTTP)
+npm install react-router-dom axios
