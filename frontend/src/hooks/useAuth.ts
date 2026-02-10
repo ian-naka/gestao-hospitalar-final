@@ -1,6 +1,7 @@
 import api from '../utils/api';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useFlashMessage from './useFlashMessage';
 
 export default function useAuth() {
   //verifica localStorage
@@ -14,9 +15,13 @@ export default function useAuth() {
   });
 
   const navigate = useNavigate();
+  const { setFlashMessage } = useFlashMessage()
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async function login(user: any) {
+ async function login(user: any) {
+    let msgText = 'Login realizado com sucesso!';
+    let msgType: 'success' | 'error' = 'success';
+
     try {
       const data = await api.post('/auth/login', user).then((response) => {
         return response.data;
@@ -24,8 +29,11 @@ export default function useAuth() {
 
       await authUser(data);
     } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-      console.log(error.response?.data?.message);
+      msgText = error.response?.data?.message || 'Erro ao fazer login.';
+      msgType = 'error';
     }
+
+    setFlashMessage(msgText, msgType); 
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,6 +45,7 @@ export default function useAuth() {
   }
 
   function logout() {
+    setFlashMessage('Você saiu do sistema.', 'success');
     setAuthenticated(false);
     localStorage.removeItem('token');
     
