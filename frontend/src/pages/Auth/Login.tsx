@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Input from '../../components/form/Input'; 
+import SubmitButton from '../../components/form/SubmitButton';
 
 function Login() {
   const [user, setUser] = useState({});
@@ -23,7 +24,6 @@ function Login() {
         </h1>
 
         <form onSubmit={handleSubmit}>
-          {/* Usando o Componente Input Reutilizável */}
           <Input
             text="E-mail"
             type="email"
@@ -40,12 +40,7 @@ function Login() {
             handleOnChange={handleChange}
           />
 
-          <button
-            type="submit"
-            className="w-full mt-4 bg-[oklch(28.2%_0.091_267.935)] text-white font-bold py-3 rounded-lg hover:bg-blue-950 transition-colors shadow-md text-lg"
-          >
-            Entrar
-          </button>
+          <SubmitButton text="Entrar" />
         </form>
 
         <div className="mt-6 text-center border-t border-gray-100 pt-4">

@@ -5,9 +5,10 @@ interface InputProps {
   placeholder: string;
   handleOnChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   value?: string | number;
+  multiple?: boolean;
 }
 
-function Input({ type, text, name, placeholder, handleOnChange, value }: InputProps) {
+function Input({ type, text, name, placeholder, handleOnChange, value, multiple }: InputProps) {
   return (
     <div className="flex flex-col mb-4">
       <label 
@@ -23,7 +24,8 @@ function Input({ type, text, name, placeholder, handleOnChange, value }: InputPr
         placeholder={placeholder}
         onChange={handleOnChange}
         value={value}
-        className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-transparent transition-all shadow-sm"
+        multiple={multiple}
+       className="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-transparent transition-all shadow-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
       />
     </div>
   );
