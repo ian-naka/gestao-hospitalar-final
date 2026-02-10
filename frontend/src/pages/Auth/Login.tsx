@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { Context } from '../../context/UserContext';
 import Input from '../../components/form/Input'; 
 import SubmitButton from '../../components/form/SubmitButton';
 
 function Login() {
   const [user, setUser] = useState({});
+  const { login } = useContext(Context)
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setUser({ ...user, [e.target.name]: e.target.value });
@@ -12,6 +14,7 @@ function Login() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     console.log("Enviando login:", user);
+    login(user)
   }
 
   return (
