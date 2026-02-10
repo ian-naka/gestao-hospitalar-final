@@ -1,19 +1,34 @@
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+
+//importa componentes
+import Navbar from './layout/Navbar';
+import Footer from './layout/Footer';
+import Login from './pages/Auth/Login';
+
+
+const Register = () => <div className='text-center mt-10'>Página de Registro (Em construção)</div>;
+
 function App() {
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-      <div className="bg-slate-800 p-8 rounded-lg shadow-lg text-center">
-        <h1 className="text-4xl font-bold text-emerald-400 mb-4">
-          Tailwind Configurado! 🚀
-        </h1>
-        <p className="text-slate-300 mb-6">
-          Seu sistema hospitalar já está pronto para receber estilos modernos.
-        </p>
-        <button className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-4 rounded transition-colors">
-          Começar Agora
-        </button>
+    <Router>
+      <div className="flex flex-col min-h-screen bg-gray-100">
+        
+        <Navbar />
+        
+        <main className="flex-grow container mx-auto px-4">
+          <Routes>
+            {/* Rota Raiz agora chama o Login */}
+            <Route path="/" element={<Login />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Routes>
+        </main>
+        
+        <Footer />
+        
       </div>
-    </div>
-  )
+    </Router>
+  );
 }
 
-export default App
+export default App;
