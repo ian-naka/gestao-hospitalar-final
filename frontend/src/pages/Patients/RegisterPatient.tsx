@@ -52,7 +52,7 @@ function RegisterPatient() {
         {/* Cabeçalho */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-gray-800">Novo Paciente</h1>
-          <Link to="/" className="text-indigo-600 hover:text-[oklch(28.2%_0.091_267.935)] font-medium">
+          <Link to="/" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
             &larr; Voltar para o Painel
           </Link>
         </div>

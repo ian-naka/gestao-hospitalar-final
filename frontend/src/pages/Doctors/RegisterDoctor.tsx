@@ -1,0 +1,152 @@
+import { useState, type ChangeEvent, type SyntheticEvent } from 'react';
+import api from '../../utils/api';
+import useFlashMessage from '../../hooks/useFlashMessage';
+import { useNavigate, Link } from 'react-router-dom';
+import { AxiosError } from 'axios';
+
+import Input from '../../components/form/Input';
+import SubmitButton from '../../components/form/SubmitButton';
+
+function RegisterDoctor() {
+  const [user, setUser] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    crm: '',
+    specialties: '', 
+    password: '',
+    confirmpassword: '',
+  });
+
+  const { setFlashMessage } = useFlashMessage();
+  const navigate = useNavigate();
+
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
+    setUser({ ...user, [e.target.name]: e.target.value });
+  }
+
+  async function handleSubmit(e: SyntheticEvent) {
+    e.preventDefault();
+
+    const specialtiesArray = user.specialties
+      ? user.specialties.split(',').map((s) => s.trim()).filter((s) => s !== '')
+      : [];
+
+    const userData = {
+      ...user,
+      specialties: specialtiesArray,
+      role: 'Doctor', 
+    };
+
+    try {
+      await api.post('/secretary/create-user', userData);
+
+      setFlashMessage('Médico cadastrado com sucesso!', 'success');
+      navigate('/medicos'); //volta para a lista
+    } catch (error) {
+      const err = error as AxiosError<{ message: string }>;
+      const msg = err.response?.data?.message || 'Erro ao cadastrar médico.';
+      setFlashMessage(msg, 'error');
+    }
+  }
+
+  return (
+    <section className="py-10 flex justify-center bg-gray-50 min-h-screen">
+      <div className="w-full max-w-4xl px-4">
+        
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-gray-800">Novo Médico</h1>
+          <Link to="/medicos" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
+            &larr; Voltar para Lista
+          </Link>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
+          <form onSubmit={handleSubmit}>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
+              
+              
+              <div className="col-span-2">
+                <Input
+                  text="Nome Completo"
+                  type="text"
+                  name="name"
+                  placeholder="Dr. Nome Completo..."
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+              <div>
+                <Input
+                  text="CRM"
+                  type="text"
+                  name="crm"
+                  placeholder="123456/SP"
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+              <div>
+                <Input
+                  text="Telefone Celular"
+                  type="text"
+                  name="phone"
+                  placeholder="(00) 90000-0000"
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Input
+                  text="Especialidades"
+                  type="text"
+                  name="specialties"
+                  placeholder="Ex: Cardiologia, Cirurgia Geral"
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Input
+                  text="E-mail de Acesso"
+                  type="email"
+                  name="email"
+                  placeholder="medico@hospital.com"
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+              <div>
+                <Input
+                  text="Senha"
+                  type="password"
+                  name="password"
+                  placeholder="Mínimo 6 caracteres"
+                  handleOnChange={handleChange}
+                />
+              </div>
+              <div>
+                <Input
+                  text="Confirmar Senha"
+                  type="password"
+                  name="confirmpassword"
+                  placeholder="Repita a senha"
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+            </div>
+
+            <div className="pt-4">
+              <SubmitButton text="Cadastrar Médico" />
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default RegisterDoctor;
