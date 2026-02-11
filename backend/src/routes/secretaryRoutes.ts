@@ -8,5 +8,6 @@ const router = Router()
 router.post('/create-user', verifyToken, SecretaryController.createNewUser);
 router.patch('/doctor-status/:id', verifyToken, checkSecretaryRole, SecretaryController.updateDoctorStatus);
 router.get('/visit-status/:cpf', verifyToken, SecretaryController.checkVisitorStatus);
+router.get('/dashboard/summary', verifyToken, SecretaryController.getDashboardSummary);
 
 export default router;

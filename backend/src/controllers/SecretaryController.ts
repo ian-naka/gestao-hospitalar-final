@@ -4,6 +4,12 @@ import { User, Patient, Doctor } from '../models/User';
 import { z, ZodError } from 'zod';
 import { validateCPF } from '../helpers/validate-cpf';
 
+interface AuthenticatedRequest extends Request {
+    user?: {
+        id: string;
+    }
+}
+
 const registerSchema = z.object({
     name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres."),
     email: z.string().email("Insira um e-mail válido."),
@@ -176,4 +182,34 @@ export default class SecretaryController {
             res.status(500).json({ message: "Erro ao verificar visitas." });
         }
     }
+    static async getDashboardSummary(req: Request, res: Response): Promise<void> {
+        try {
+            const userId = (req as AuthenticatedRequest).user?.id;
+
+            if (!userId) {
+                res.status(401).json({ message: "Usuário não autenticado." });
+                return;
+            }
+
+            const currentUser = await User.findById(userId).select('name');
+
+            const patientsCount = await Patient.countDocuments();
+            
+            const doctorsCount = await Doctor.countDocuments({ status: true });
+
+            const visitsCount = 12;
+
+            res.status(200).json({
+                userName: currentUser ? currentUser.name : 'Colaborador',
+                patients: patientsCount,
+                doctors: doctorsCount,
+                visits: visitsCount
+            });
+
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao carregar dados do dashboard." });
+        }
+    }
+    
 }
