@@ -61,7 +61,7 @@ export const Patient = User.discriminator<userPatient>('Patient', new Schema({
         type: String 
     },
     receiveVisitors: {
-        type: boolean,
+        type: Boolean,
         default: false
     },
     isHospitalized: { 
