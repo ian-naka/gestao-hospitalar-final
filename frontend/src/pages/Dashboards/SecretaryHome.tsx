@@ -78,7 +78,7 @@ function Home() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <ActionCard 
-            to="/secretary/create-user"
+            to="/pacientes/novo"
             title="Novo Paciente"
             description="Cadastre dados pessoais e gere a ficha médica."
             colorClass="border-blue-500 text-blue-500"

@@ -49,7 +49,7 @@ function RegisterPatient() {
     <section className="py-10 flex justify-center bg-gray-50 min-h-screen">
       <div className="w-full max-w-4xl px-4">
         
-        {/* Cabeçalho */}
+        
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-gray-800">Novo Paciente</h1>
           <Link to="/" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
@@ -57,7 +57,7 @@ function RegisterPatient() {
           </Link>
         </div>
 
-        {/* Formulário */}
+        
         <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
           <form onSubmit={handleSubmit}>
             

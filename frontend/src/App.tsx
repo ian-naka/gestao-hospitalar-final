@@ -38,7 +38,7 @@ function App() {
                   <Home />
                 </PrivateRoute>
               } />
-            <Route path="/secretary/create-user" element={
+            <Route path="/pacientes/novo" element={
                 <PrivateRoute>
                  <RegisterPatient />
                 </PrivateRoute>
