@@ -101,7 +101,14 @@ export default class SecretaryController {
 
         } catch (error: any) {
             if (error instanceof ZodError) {
-                res.status(422).json({ message: "Erro de validação", errors: error.issues.map(i => i.message) });
+                const errorMessages = error.issues.map((issue: any) => issue.message);
+                
+                const msg = errorMessages.join(', '); 
+
+                res.status(422).json({ 
+                    message: msg, 
+                    errors: errorMessages 
+                });
                 return;
             }
             res.status(500).json({ message: error.message || 'Erro no servidor.' });
