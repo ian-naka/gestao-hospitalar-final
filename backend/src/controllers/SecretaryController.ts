@@ -114,6 +114,17 @@ export default class SecretaryController {
             res.status(500).json({ message: error.message || 'Erro no servidor.' });
         }
     }
+    static async getAllDoctors(req: Request, res: Response): Promise<void> {
+        try {
+            //busca todos os usuários do tipo Doctor
+            const doctors = await Doctor.find().select('-passwordHash');
+
+            res.status(200).json({ doctors });
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao buscar a lista de médicos." });
+        }
+    }
     static async updateDoctorStatus(req: Request, res: Response): Promise<void> {
         try {
             const { id } = req.params; //id do médico
