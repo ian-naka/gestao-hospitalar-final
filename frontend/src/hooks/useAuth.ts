@@ -40,6 +40,9 @@ export default function useAuth() {
   async function authUser(data: any) {
     setAuthenticated(true);
     localStorage.setItem('token', data.token);
+    if (data.role) {
+        localStorage.setItem('userRole', data.role);
+    }
     api.defaults.headers.Authorization = `Bearer ${data.token}`;
     navigate('/');
   }
