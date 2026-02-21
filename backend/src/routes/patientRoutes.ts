@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import PacientController from '../controllers/PacientController';
+import PacientController from '../controllers/PatientController';
 import checkToken from '../helpers/verify-token';
 
 const router = Router();

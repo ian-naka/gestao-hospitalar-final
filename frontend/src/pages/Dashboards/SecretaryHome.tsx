@@ -32,7 +32,7 @@ function Home() {
   return (
     <section className="py-10">
       <div className="mb-12 text-center">
-        <h1 className="text-4xl font-bold text-gray-800 mb-2">Secretaria HospitalSys</h1>
+        <h1 className="text-4xl font-bold text-gray-800 mb-2">Secretaria JF Hospitalar</h1>
         <p className="text-lg text-gray-500">
           Bem-vindo(a), <span className="font-semibold text-gray-800">{dashboardData.userName}</span>
         </p>
