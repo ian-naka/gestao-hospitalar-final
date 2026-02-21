@@ -11,7 +11,7 @@ import conn from './db/conn'
 import authRoutes from './routes/authRoutes'
 import secretaryRoutes from './routes/secretaryRoutes'
 import doctorRoutes from './routes/doctorRoutes'
-import pacientRoutes from './routes/pacientRoutes'
+import patientRoutes from './routes/patientRoutes'
 import documentRoutes from './routes/documentRoutes'
 import imageRoutes from './routes/imageRoutes';
 import { Appointment } from './models/Appointment';
@@ -49,7 +49,7 @@ const limiter = rateLimit({
 app.use('/auth', authRoutes)
 app.use('/secretary', secretaryRoutes)
 app.use('/doctor', doctorRoutes)
-app.use('/appointments', pacientRoutes)
+app.use('/appointments', patientRoutes)
 app.use('/documents', documentRoutes)
 app.use('/images', imageRoutes);
 

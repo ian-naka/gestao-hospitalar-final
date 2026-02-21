@@ -12,5 +12,7 @@ router.get('/visit-status/:cpf', verifyToken, SecretaryController.checkVisitorSt
 router.get('/dashboard/summary', verifyToken, SecretaryController.getDashboardSummary);
 router.post('/register-visit', verifyToken, SecretaryController.registerVisit);
 router.patch('/checkout-visit/:cpf', verifyToken, SecretaryController.checkoutVisit);
+router.get('/all-patients', verifyToken, SecretaryController.getAllPatients);
+router.patch('/patients/:id/hospitalization', verifyToken, SecretaryController.updateHospitalizationStatus);
 
 export default router;

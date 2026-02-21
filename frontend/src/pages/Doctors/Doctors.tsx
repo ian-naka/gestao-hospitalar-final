@@ -30,7 +30,7 @@ function Doctors() {
     fetchDoctors();
   }, [setFlashMessage]); 
 
-  //funcao para alterar status
+  //função para alterar status
   async function toggleStatus(id: string, currentStatus: boolean) {
     try {
       const newStatus = !currentStatus;
@@ -52,81 +52,73 @@ function Doctors() {
   }
 
   return (
-    <section className="py-10 animate-fade-in-down flex justify-center bg-gray-50 min-h-screen">
-      <div className="w-full max-w-6xl px-4">
+    <section className="py-10 flex justify-center bg-gray-50 min-h-screen animate-fade-in-down">
+      <div className="w-full max-w-4xl px-4">
         
-       
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">Corpo Clínico</h1>
-          <p className="text-gray-500 mt-1">Gerencie os especialistas do hospital</p>
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800">Corpo Clínico</h1>
+            <p className="text-gray-500 mt-1">Gerencie os especialistas do hospital.</p>
+          </div>
+          <Link to="/" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
+            &larr; Voltar para o Painel
+          </Link>
         </div>
 
-      
-        <div className="flex justify-end items-center gap-4 mb-6">
-            
-           
-            <Link 
-              to="/" 
-              className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2"
-            >
-              &larr; Voltar para o Painel
-            </Link>
-            
-         
-            <Link 
-              to="/medicos/novo"
-              className="bg-blue-600 hover:bg-[oklch(28.2%_0.091_267.935)] text-white font-bold py-3 px-6 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 flex items-center gap-2"
-            >
-              <span>+</span> Novo Médico
-            </Link>
+        <div className="flex justify-end mb-4">
+          <Link 
+            to="/medicos/novo"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors shadow-sm"
+          >
+            + Novo Médico
+          </Link>
         </div>
 
-        
-        <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden overflow-x-auto">
           {doctors.length > 0 ? (
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Médico</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CRM</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Especialidade</th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            <table className="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="py-4 px-6 font-semibold text-gray-700">Médico</th>
+                  <th className="py-4 px-6 font-semibold text-gray-700">CRM</th>
+                  <th className="py-4 px-6 font-semibold text-gray-700">Especialidade</th>
+                  <th className="py-4 px-6 font-semibold text-gray-700 text-center">Status</th>
+                  <th className="py-4 px-6 font-semibold text-gray-700 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody>
                 {doctors.map((doctor) => (
-                  <tr key={doctor._id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr key={doctor._id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td className="py-4 px-6">
                       <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold">
+                        <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold border border-blue-100">
                           {doctor.name.charAt(0)}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{doctor.name}</div>
+                          <div className="text-sm font-medium text-gray-800">{doctor.name}</div>
                           <div className="text-sm text-gray-500">{doctor.phone}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                        {doctor.crm}
-                      </span>
+                    <td className="py-4 px-6 text-gray-500 font-medium">
+                      {doctor.crm}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="py-4 px-6 text-gray-500">
                       {doctor.specialties.length > 0 ? doctor.specialties.join(', ') : 'Clínico Geral'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        doctor.status ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    <td className="py-4 px-6 text-center">
+                      <span className={`px-3 py-1.5 inline-flex text-xs leading-5 font-semibold rounded-full border ${
+                        doctor.status 
+                          ? 'bg-green-50 text-green-700 border-green-200' 
+                          : 'bg-gray-100 text-gray-600 border-gray-200'
                       }`}>
                         {doctor.status ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <td className="py-4 px-6 text-right">
                       <button 
                         onClick={() => toggleStatus(doctor._id, doctor.status)}
-                        className={`font-semibold hover:underline cursor-pointer transition-colors ${
+                        className={`text-sm font-semibold transition-colors underline ${
                           doctor.status ? 'text-red-500 hover:text-red-700' : 'text-green-600 hover:text-green-800'
                         }`}
                       >
@@ -139,14 +131,14 @@ function Doctors() {
             </table>
           ) : (
             <div className="text-center py-16">
-              <h3 className="text-lg font-medium text-gray-900">Nenhum médico encontrado</h3>
+              <h3 className="text-lg font-medium text-gray-800">Nenhum médico encontrado</h3>
               <p className="mt-1 text-gray-500 mb-6">Comece cadastrando o primeiro especialista.</p>
               
               <Link 
                 to="/medicos/novo"
-                className="bg-blue-600 hover:bg-[oklch(28.2%_0.091_267.935)] text-white font-bold py-3 px-6 rounded-lg transition-all duration-300"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors inline-block"
               >
-                Cadastrar Médico
+                + Cadastrar Médico
               </Link>
             </div>
           )}
