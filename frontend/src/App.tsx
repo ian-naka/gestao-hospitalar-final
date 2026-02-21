@@ -26,8 +26,7 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 function App() {
   return (
     <Router>
-      
-      <div className="flex flex-col min-h-screen bg-gray-50">
+      <div className="flex flex-col min-h-screen bg-[radial-gradient(circle_at_center,_#ffffff_25%,_#f3f4f6_60%,_#bfdbfe_100%)]">
       <UserProvider>
         <Navbar />
         <Message/>

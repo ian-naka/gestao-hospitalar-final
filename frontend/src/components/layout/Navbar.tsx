@@ -1,19 +1,25 @@
 import { Link } from 'react-router-dom';
 import { useContext } from 'react';
 import { Context } from '../../context/UserContext';
+import logo from '../../assets/img/logoHospital.png'
 
 function Navbar() {
   const { authenticated, logout } = useContext(Context);
 
   return (
-    <nav className="h-14 flex items-center justify-between bg-white px-8 shadow-md relative z-50">
+    <nav className="h-14 flex items-center justify-between bg-gradient-to-b from-white to-gray-100 px-8 shadow-md relative z-50">
       
-      <div className="font-bold text-xl text-gray-800">
-        <Link to="/">HospitalSys</Link>
+      <div className="flex items-center">
+        
+        <img 
+          src={logo} 
+          alt="Símbolo JF Hospitalar" 
+          className="h-60 w-auto mt-4" 
+        />
+        
       </div>
 
       <ul className="flex items-center gap-6">
-        {/* Só mostra os itens SE estiver autenticado */}
         {authenticated && (
           <>
             <li>

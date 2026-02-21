@@ -3,6 +3,8 @@ import { Context } from '../../context/UserContext';
 import Input from '../../components/form/Input'; 
 import SubmitButton from '../../components/form/SubmitButton';
 
+import logo from '../../assets/img/logoContainer.png'
+
 function Login() {
   const [user, setUser] = useState({});
   const { login } = useContext(Context)
@@ -21,10 +23,14 @@ function Login() {
     <section className="flex flex-col items-center justify-center py-10">
       
       <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-lg border border-gray-200">
-        
-        <h1 className="text-2xl font-bold text-center text-[oklch(37%_0.013_285.805)] mb-8">
-          Hospital Sys
-        </h1>
+
+        <div className="flex justify-center mb-8">
+          <img 
+            src={logo} 
+            alt="Símbolo JF Hospitalar" 
+            className="h-24 w-auto object-contain scale-[2.0]"
+          />
+        </div>
 
         <form onSubmit={handleSubmit}>
           <Input
