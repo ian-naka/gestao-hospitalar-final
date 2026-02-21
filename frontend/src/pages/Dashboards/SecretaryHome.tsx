@@ -102,7 +102,7 @@ function Home() {
           <ActionCard 
             to="/visitas"
             title="Controle de Visitas"
-            description="Verifique acesso e registre visitantes."
+            description="Verifique se um paciente pode receber visitas e cadastre um visitante."
             colorClass="border-blue-500 text-blue-500"
             icon={
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">

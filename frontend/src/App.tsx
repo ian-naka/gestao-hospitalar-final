@@ -11,6 +11,7 @@ import Home from './pages/Home';
 import RegisterPatient from './pages/Patients/RegisterPatient';
 import Doctors from './pages/Doctors/Doctors';
 import RegisterDoctor from './pages/Doctors/RegisterDoctor';
+import Visits from './pages/Patients/Visits';
 
 import { UserProvider, Context } from './context/UserContext';
 import React, { useContext } from 'react';
@@ -49,6 +50,9 @@ function App() {
             } />
             <Route path="/medicos/novo" element={
                 <PrivateRoute><RegisterDoctor /></PrivateRoute>
+            } />
+            <Route path="/visitas" element={
+                <PrivateRoute><Visits /></PrivateRoute>
             } />
           </Routes>
         </Container>

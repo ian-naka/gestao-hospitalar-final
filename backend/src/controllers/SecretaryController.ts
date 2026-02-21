@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, Patient, Doctor } from '../models/User';
+import { Visit } from '../models/Visit'
 import { z, ZodError } from 'zod';
 import { validateCPF } from '../helpers/validate-cpf';
 
@@ -166,7 +167,13 @@ export default class SecretaryController {
 
     static async checkVisitorStatus(req: Request, res: Response): Promise<void> {
         try {
-            const { cpf } = req.params;
+            const cpf = req.params.cpf as string;
+
+            if (!validateCPF(cpf)) {
+                res.status(422).json({ message: "CPF inválido! Verifique os números digitados." });
+                return;
+            }
+
             const patient = await Patient.findOne({ cpf: cpf });
 
             if (!patient) {
@@ -182,24 +189,130 @@ export default class SecretaryController {
                 return;
             }
 
-            if (patient.receiveVisitors) {
-                res.status(200).json({ 
-                    status: "ALLOWED", 
-                    message: `VISITA LIBERADA! Dirija-se ao quarto ${patient.roomNumber}.`,
-                    patientName: patient.name
-                });
-            } else {
+            if (!patient.receiveVisitors) {
                 res.status(200).json({ 
                     status: "DENIED", 
                     message: "VISITA NÃO AUTORIZADA pelo corpo clínico no momento.",
                     patientName: patient.name
                 });
+                return;
             }
+
+            //checar se tem uma visita ativa
+            const activeVisit = await Visit.findOne({ patientId: patient._id, status: 'ACTIVE' });
+            
+            if (activeVisit) {
+                res.status(200).json({ 
+                    status: "DENIED", 
+                    message: `O paciente já possui um visitante no momento (${activeVisit.visitorName}). Aguarde a saída do visitante atual.`,
+                    patientName: patient.name
+                });
+                return;
+            }
+
+            //se a validacao der certo, o visitante tá liberado
+            res.status(200).json({ 
+                status: "ALLOWED", 
+                message: `VISITA LIBERADA! Dirija-se ao quarto ${patient.roomNumber}.`,
+                patientName: patient.name
+            });
 
         } catch (error) {
             res.status(500).json({ message: "Erro ao verificar visitas." });
         }
     }
+
+    static async registerVisit(req: Request, res: Response): Promise<void> {
+        try {
+            const { visitorName, visitorDocument } = req.body;
+            const patientCpf = req.body.patientCpf as string; 
+
+            //valida o cpf
+            if (!validateCPF(patientCpf)) {
+                res.status(422).json({ message: "CPF do paciente inválido! Verifique os números digitados." });
+                return;
+            }
+
+            //valida os dados do visitante
+            if (!visitorName || visitorName.trim().length < 3) {
+                res.status(422).json({ message: "O nome do visitante deve ter pelo menos 3 letras." });
+                return;
+            }
+
+            if (!validateCPF(visitorDocument)) {
+                res.status(422).json({ message: "CPF do visitante inválido!" });
+                return;
+            }
+
+            const patient = await Patient.findOne({ cpf: patientCpf });
+
+            if (!patient) {
+                res.status(404).json({ message: "Paciente não encontrado." });
+                return;
+            }
+
+            if (!patient.isHospitalized || !patient.receiveVisitors) {
+                res.status(400).json({ message: "Visita não autorizada para este paciente no momento." });
+                return;
+            }
+
+            const activeVisit = await Visit.findOne({ patientId: patient._id, status: 'ACTIVE' });
+            if (activeVisit) {
+                res.status(400).json({ message: "O paciente já possui um visitante no momento." });
+                return;
+            }
+
+            const newVisit = new Visit({
+                visitorName,
+                visitorDocument,
+                patientId: patient._id,
+                status: 'ACTIVE'
+            });
+
+            await newVisit.save();
+
+            res.status(201).json({ 
+                message: "Visita registrada com sucesso!",
+                visit: newVisit
+            });
+
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao registrar a visita." });
+        }
+    }
+    static async checkoutVisit(req: Request, res: Response): Promise<void> {
+        try {
+            const cpf = req.params.cpf as string;
+
+            if (!validateCPF(cpf)) {
+                res.status(422).json({ message: "CPF inválido! Verifique os números digitados." });
+                return;
+            }
+
+            const patient = await Patient.findOne({ cpf: cpf });
+            if (!patient) {
+                res.status(404).json({ message: "Paciente não encontrado." });
+                return;
+            }
+            const activeVisit = await Visit.findOne({ patientId: patient._id, status: 'ACTIVE' });
+            
+            if (!activeVisit) {
+                res.status(404).json({ message: "Não há nenhuma visita ativa para este paciente no momento." });
+                return;
+            }
+
+            activeVisit.status = 'FINISHED';
+            await activeVisit.save();
+
+            res.status(200).json({ message: "Saída do visitante registrada com sucesso!" });
+
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao registrar saída da visita." });
+        }
+    }
+
     static async getDashboardSummary(req: Request, res: Response): Promise<void> {
         try {
             const userId = (req as AuthenticatedRequest).user?.id;
@@ -210,12 +323,15 @@ export default class SecretaryController {
             }
 
             const currentUser = await User.findById(userId).select('name');
-
             const patientsCount = await Patient.countDocuments();
-            
             const doctorsCount = await Doctor.countDocuments({ status: true });
 
-            const visitsCount = 12;
+            const startOfToday = new Date();
+            startOfToday.setHours(0, 0, 0, 0);
+
+            const visitsCount = await Visit.countDocuments({
+                visitDate: { $gte: startOfToday } 
+            });
 
             res.status(200).json({
                 userName: currentUser ? currentUser.name : 'Colaborador',
