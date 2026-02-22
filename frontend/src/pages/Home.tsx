@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { Context } from '../context/UserContext';
-import SecretaryHome from './Dashboards/SecretaryHome';
+import SecretaryHome from './Secretario/SecretaryHome';
 import DoctorHome from './Doctors/DoctorHome';
 import PatientHome from './Patients/PatientHome';
 

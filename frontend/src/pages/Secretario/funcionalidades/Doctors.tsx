@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import api from '../../utils/api';
+import api from '../../../utils/api';
 import { Link } from 'react-router-dom';
-import useFlashMessage from '../../hooks/useFlashMessage';
+import useFlashMessage from '../../../hooks/useFlashMessage';
 
 interface Doctor {
   _id: string;
@@ -55,23 +55,26 @@ function Doctors() {
     <section className="py-10 flex justify-center bg-gray-50 min-h-screen animate-fade-in-down">
       <div className="w-full max-w-4xl px-4">
         
-        <div className="flex items-center justify-between mb-8">
-          <div>
+        <div className="mb-6">
+          
+          <div className="flex items-center justify-between">
             <h1 className="text-3xl font-bold text-gray-800">Corpo Clínico</h1>
-            <p className="text-gray-500 mt-1">Gerencie os especialistas do hospital.</p>
+            
+            <Link to="/" className="text-[#095bb0] hover:text-[#063f7a] font-medium transition-colors px-4 py-2">
+              &larr; Voltar para a Home
+            </Link>
           </div>
-          <Link to="/" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
-            &larr; Voltar para o Painel
-          </Link>
-        </div>
 
-        <div className="flex justify-end mb-4">
-          <Link 
-            to="/medicos/novo"
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors shadow-sm"
-          >
-            + Novo Médico
-          </Link>
+          <p className="text-gray-500 mt-3">Cadastre e gerencie o status dos profissionais de saúde</p>
+
+          <div className="flex justify-end mt-4">
+            <Link 
+              to="/secretario/medico/novo"
+              className="bg-[#095bb0] hover:bg-[#063f7a] text-white font-semibold text-sm py-2 px-6 rounded-lg transition-colors shadow-sm">
+              Novo Médico
+            </Link>
+          </div>
+          
         </div>
 
         <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden overflow-x-auto">
@@ -135,8 +138,8 @@ function Doctors() {
               <p className="mt-1 text-gray-500 mb-6">Comece cadastrando o primeiro especialista.</p>
               
               <Link 
-                to="/medicos/novo"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors inline-block"
+                to="/secretario/medico/novo"
+                className="bg-[#095bb0] hover:bg-[#063f7a] text-white font-bold py-2 px-6 rounded-lg transition-colors inline-block"
               >
                 + Cadastrar Médico
               </Link>

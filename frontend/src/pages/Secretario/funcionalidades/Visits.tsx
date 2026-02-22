@@ -1,11 +1,11 @@
 import { useState, useEffect, type SyntheticEvent } from 'react';
-import api from '../../utils/api';
-import useFlashMessage from '../../hooks/useFlashMessage';
+import api from '../../../utils/api';
+import useFlashMessage from '../../../hooks/useFlashMessage';
 import { Link } from 'react-router-dom';
 import { AxiosError } from 'axios';
 
-import Input from '../../components/form/Input';
-import SubmitButton from '../../components/form/SubmitButton';
+import Input from '../../../components/form/Input';
+import SubmitButton from '../../../components/form/SubmitButton';
 
 //interfaces
 interface CheckResult {
@@ -124,8 +124,8 @@ function Visits() {
         
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-gray-800">Controle de Visitas</h1>
-          <Link to="/" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
-            &larr; Voltar para o Painel
+          <Link to="/" className="text-[#095bb0] hover:text-[#063f7a] font-medium transition-colors px-4 py-2">
+            &larr; Voltar para a Home
           </Link>
         </div>
 
@@ -147,7 +147,7 @@ function Visits() {
                 <div className="pb-4">
                   <button 
                     type="submit"
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all duration-300"
+                    className="bg-[#095bb0] hover:bg-[#063f7a] text-white font-semibold text-sm py-2 px-6 rounded-lg transition-colors shadow-sm"
                   >
                     Verificar Status
                   </button>
@@ -235,8 +235,7 @@ function Visits() {
           )}
         </div>
 
-        {/* --- ÁREA DA TABELA DE PACIENTES --- */}
-        <h3 className="text-lg font-semibold text-gray-700 mb-4 px-2">Lista Rápida de Pacientes</h3>
+        <h3 className="text-lg font-semibold text-gray-700 mb-4 px-2">Lista de Pacientes</h3>
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -255,7 +254,7 @@ function Visits() {
                     <td className="py-4 px-6 text-right">
                       <button
                         onClick={() => fillCpfFromTable(patient.cpf)}
-                        className="text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+                        className="text-sm font-semibold text-[#095bb0] hover:text-[#063f7a] transition-colors"
                       >
                         Usar CPF &rarr;
                       </button>

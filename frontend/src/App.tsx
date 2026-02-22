@@ -8,11 +8,11 @@ import Message from './components/layout/Message';
 
 import Login from './pages/Auth/Login';
 import Home from './pages/Home';
-import RegisterPatient from './pages/Patients/RegisterPatient';
-import Doctors from './pages/Doctors/Doctors';
-import RegisterDoctor from './pages/Doctors/RegisterDoctor';
-import Visits from './pages/Patients/Visits';
-import Patients from './pages/Patients/Patients';
+import RegisterPatient from './pages/Secretario/funcionalidades/RegisterPatient';
+import Doctors from './pages/Secretario/funcionalidades/Doctors';
+import RegisterDoctor from './pages/Secretario/funcionalidades/RegisterDoctor';
+import Visits from './pages/Secretario/funcionalidades/Visits';
+import Patients from './pages/Secretario/funcionalidades/Patients';
 
 import { UserProvider, Context } from './context/UserContext';
 import React, { useContext } from 'react';
@@ -39,22 +39,22 @@ function App() {
                   <Home />
                 </PrivateRoute>
               } />
-            <Route path="/pacientes" element={
+            <Route path="/secretario/pacientes" element={
                 <PrivateRoute>
                  <Patients />
                 </PrivateRoute>
               } 
                 />
-            <Route path="/pacientes/novo" element={
+            <Route path="/secretario/paciente/novo" element={
                 <PrivateRoute>
                  <RegisterPatient />
                 </PrivateRoute>
               } 
                 />
-            <Route path="/medicos" element={
+            <Route path="/secretario/medicos" element={
                 <PrivateRoute><Doctors /></PrivateRoute>
             } />
-            <Route path="/medicos/novo" element={
+            <Route path="/secretario/medico/novo" element={
                 <PrivateRoute><RegisterDoctor /></PrivateRoute>
             } />
             <Route path="/visitas" element={

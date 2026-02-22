@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 interface ActionCardProps {
   title: string;
-  description: string;
+  description?: string;
   icon: React.ReactNode;
   to: string; 
   colorClass: string; 
@@ -25,9 +25,11 @@ export default function ActionCard({ title, description, icon, to, colorClass }:
            </div>
         </div>
       </div>
-      <p className="text-gray-500 text-sm leading-relaxed">
-        {description}
-      </p>
+      {description && (
+        <p className="text-gray-500 text-sm leading-relaxed">
+          {description}
+        </p>
+      )}
     </Link>
   );
 }

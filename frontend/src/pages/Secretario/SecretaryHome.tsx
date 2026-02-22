@@ -31,19 +31,25 @@ function Home() {
 
   return (
     <section className="py-10">
-      <div className="mb-12 text-center">
-        <h1 className="text-4xl font-bold text-gray-800 mb-2">Secretaria JF Hospitalar</h1>
-        <p className="text-lg text-gray-500">
-          Bem-vindo(a), <span className="font-semibold text-gray-800">{dashboardData.userName}</span>
-        </p>
-      </div>
-
+      <div className="max-w-5xl mx-auto mb-12 px-4">
+      <div className="text-center md:text-left">
+          <h1 className="text-3xl md:text-4xl font-medium text-gray-900">
+            Secretaria JF Hospitalar
+          </h1>
+            <p className="mt-2 text-gray-600 text-base">
+              Bem-vindo(a), 
+              <span className="text-gray-900 font-medium ml-1">
+                {dashboardData.userName}
+              </span>
+            </p>
+    </div>
+  </div>
       <div className="max-w-5xl mx-auto mb-12 flex flex-col md:flex-row gap-6 items-center">
         
         <div className="w-full md:w-1/2">
-          <Link to="/pacientes" className="block hover:-translate-y-1 hover:shadow-lg transition-all duration-300 rounded-xl">
+          <Link to="/secretario/pacientes" className="block hover:-translate-y-1 hover:shadow-lg transition-all duration-300 rounded-xl">
             <StatCard 
-              label="Pacientes Totais" 
+              label="Pacientes Cadastrados e Internação" 
               value={dashboardData.patients} 
               colorClass="bg-blue-100 text-blue-500"
               icon={
@@ -63,7 +69,7 @@ function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
                 </svg>
               </div>
-              <span className="text-gray-600 text-sm font-medium">Médicos Ativos</span>
+              <span className="text-gray-600 text-sm font-medium">Médicos Disponíveis</span>
             </div>
             <span className="text-xl font-bold text-gray-800">{dashboardData.doctors}</span>
           </div>
@@ -83,15 +89,13 @@ function Home() {
       </div>
 
       <div className="max-w-5xl mx-auto">
-        <h2 className="text-xl font-semibold text-gray-800 mb-6 text-center md:text-left border-l-4 border-gray-800 pl-3 md:ml-1">
-          Acesso Rápido
-        </h2>
+        
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <ActionCard 
-            to="/pacientes/novo"
+            to="/secretario/paciente/novo"
             title="Novo Paciente"
-            description="Cadastre dados pessoais e gere a ficha médica."
+            description="Cadastro de Novos Pacientes"
             colorClass="border-blue-500 text-blue-500"
             icon={
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -100,9 +104,9 @@ function Home() {
             }
           />
           <ActionCard 
-            to="/medicos"
+            to="/secretario/medicos"
             title="Corpo Clínico"
-            description="Gerencie especialidades e cadastre novos doutores."
+            description="Cadastro e Gerenciamento de Médicos"
             colorClass="border-blue-500 text-blue-500"
             icon={
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -113,7 +117,7 @@ function Home() {
           <ActionCard 
             to="/visitas"
             title="Controle de Visitas"
-            description="Verifique se um paciente pode receber visitas e cadastre um visitante."
+            description="Gerenciamento de Permissão de Visitas"
             colorClass="border-blue-500 text-blue-500"
             icon={
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">

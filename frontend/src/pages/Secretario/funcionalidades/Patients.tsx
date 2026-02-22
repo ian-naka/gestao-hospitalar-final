@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import api from '../../utils/api';
-import Input from '../../components/form/Input';
-import useFlashMessage from '../../hooks/useFlashMessage';
+import api from '../../../utils/api';
+import Input from '../../../components/form/Input';
+import useFlashMessage from '../../../hooks/useFlashMessage';
+import SubmitButton from '../../../components/form/SubmitButton';
 
 interface Patient {
   _id: string;
@@ -124,12 +125,12 @@ function Patients() {
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-800">Pacientes</h1>
-          <p className="text-gray-500 mt-1">Gerencie e busque os pacientes cadastrados.</p>
+          <p className="text-gray-500 mt-1">Busque os pacientes cadastrados e gerencie o estado de internação</p>
         </div>
         
         <Link 
           to="/" 
-          className="text-gray-500 hover:text-blue-600 font-medium transition-colors flex items-center gap-2"
+          className="text-[#095bb0] hover:text-[#063f7a] font-medium transition-colors px-4 py-2"
         >
           <span>&larr;</span> Voltar para a Home
         </Link>
@@ -147,13 +148,11 @@ function Patients() {
               handleOnChange={(e) => setBusca(e.target.value)}
             />
           </div>
-          <div className="pb-4">
-            <button 
-              type="submit" 
-              className="bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-6 rounded-lg transition-colors"
-            >
-              Pesquisar
-            </button>
+          <div className="mb-5">
+            <SubmitButton 
+              text="Pesquisar"
+              className="w-auto px-6 py-2 mt-0 text-sm h-[42px] flex items-center justify-center"
+            />
           </div>
         </form>
       </div>

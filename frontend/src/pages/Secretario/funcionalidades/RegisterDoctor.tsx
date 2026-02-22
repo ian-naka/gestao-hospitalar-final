@@ -1,19 +1,19 @@
 import { useState, type ChangeEvent, type SyntheticEvent } from 'react';
-import api from '../../utils/api';
-import useFlashMessage from '../../hooks/useFlashMessage';
+import api from '../../../utils/api';
+import useFlashMessage from '../../../hooks/useFlashMessage';
 import { useNavigate, Link } from 'react-router-dom';
 import { AxiosError } from 'axios';
 
-import Input from '../../components/form/Input';
-import SubmitButton from '../../components/form/SubmitButton';
+import Input from '../../../components/form/Input';
+import SubmitButton from '../../../components/form/SubmitButton';
 
-function RegisterPatient() {
+function RegisterDoctor() {
   const [user, setUser] = useState({
     name: '',
     email: '',
     phone: '',
-    cpf: '',
-    medicalInsurance: '',
+    crm: '',
+    specialties: '', 
     password: '',
     confirmpassword: '',
   });
@@ -28,36 +28,41 @@ function RegisterPatient() {
   async function handleSubmit(e: SyntheticEvent) {
     e.preventDefault();
 
+    const specialtiesArray = user.specialties
+      ? user.specialties.split(',').map((s) => s.trim()).filter((s) => s !== '')
+      : [];
+
     const userData = {
       ...user,
-      role: 'Patient', 
+      specialties: specialtiesArray,
+      role: 'Doctor', 
     };
 
     try {
       await api.post('/secretary/create-user', userData);
 
-      setFlashMessage('Paciente cadastrado com sucesso!', 'success');
-      navigate('/'); 
+      setFlashMessage('Médico cadastrado com sucesso!', 'success');
+      navigate('/medicos'); //volta para a lista
     } catch (error) {
       const err = error as AxiosError<{ message: string }>;
-      const msg = err.response?.data?.message || 'Erro ao cadastrar paciente.';
+      const msg = err.response?.data?.message || 'Erro ao cadastrar médico.';
       setFlashMessage(msg, 'error');
     }
   }
 
   return (
-    <section className="py-10 flex justify-center bg-gray-50 min-h-screen">
+    <section className="py-10 flex justify-center bg-gray-50 min-h-screen animate-fade-in-down">
       <div className="w-full max-w-4xl px-4">
         
-        
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">Novo Paciente</h1>
-          <Link to="/" className="text-gray-600 hover:text-blue-700 font-medium transition-colors px-4 py-2">
-            &larr; Voltar para o Painel
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800">Novo Médico</h1>
+          </div>
+          <Link to="/secretario/medicos" className="text-[#095bb0] hover:text-[#063f7a] font-medium transition-colors px-4 py-2">
+            &larr; Voltar para a Lista
           </Link>
         </div>
 
-        
         <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
           <form onSubmit={handleSubmit}>
             
@@ -68,69 +73,65 @@ function RegisterPatient() {
                   text="Nome Completo"
                   type="text"
                   name="name"
-                  placeholder="Digite o nome do paciente"
+                  placeholder="Dr. Nome Completo..."
                   handleOnChange={handleChange}
                 />
               </div>
 
               <div>
                 <Input
-                  text="CPF"
+                  text="CRM"
                   type="text"
-                  name="cpf"
-                  placeholder="000.000.000-00"
+                  name="crm"
+                  placeholder="123456/SP"
                   handleOnChange={handleChange}
                 />
               </div>
 
               <div>
                 <Input
-                  text="Telefone"
+                  text="Telefone Celular"
                   type="text"
                   name="phone"
-                  placeholder="(00) 00000-0000"
+                  placeholder="(00) 90000-0000"
                   handleOnChange={handleChange}
                 />
               </div>
 
-              <div className="col-span-2 md:col-span-1">
+              <div className="col-span-2">
                 <Input
-                  text="E-mail"
+                  text="Especialidades"
+                  type="text"
+                  name="specialties"
+                  placeholder="Digite a área de atuação do médico"
+                  handleOnChange={handleChange}
+                />
+              </div>
+
+              <div className="col-span-2 mt-4 mb-2">
+                <hr className="border-gray-100 mb-4" />
+                <h3 className="text-lg font-semibold text-gray-700">Acesso ao Sistema</h3>
+              </div>
+
+              <div className="col-span-2">
+                <Input
+                  text="E-mail de Acesso"
                   type="email"
                   name="email"
-                  placeholder="paciente@email.com"
+                  placeholder="medico@hospital.com"
                   handleOnChange={handleChange}
                 />
               </div>
 
-              <div className="col-span-2 md:col-span-1">
-                <Input
-                  text="Convênio Médico (Opcional)"
-                  type="text"
-                  name="medicalInsurance"
-                  placeholder="Ex: Unimed, Bradesco..."
-                  handleOnChange={handleChange}
-                />
-              </div>
-
-            </div>
-
-            <hr className="my-6 border-gray-100" />
-            
-            <h3 className="text-lg font-semibold text-gray-700 mb-4">Acesso ao Sistema</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-              
               <div>
                 <Input
-                  text="Senha Inicial"
+                  text="Senha"
                   type="password"
                   name="password"
                   placeholder="Mínimo 6 caracteres"
                   handleOnChange={handleChange}
                 />
               </div>
-
               <div>
                 <Input
                   text="Confirmar Senha"
@@ -140,10 +141,11 @@ function RegisterPatient() {
                   handleOnChange={handleChange}
                 />
               </div>
+
             </div>
 
-            <div className="pt-4">
-              <SubmitButton text="Cadastrar Paciente" />
+            <div className="pt-6">
+              <SubmitButton text="Cadastrar Médico" />
             </div>
 
           </form>
@@ -153,4 +155,4 @@ function RegisterPatient() {
   );
 }
 
-export default RegisterPatient;
+export default RegisterDoctor;
