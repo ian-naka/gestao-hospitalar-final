@@ -28,7 +28,8 @@ function Doctors() {
     }
 
     fetchDoctors();
-  }, [setFlashMessage]); 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); 
 
   //função para alterar status
   async function toggleStatus(id: string, currentStatus: boolean) {
@@ -97,9 +98,15 @@ function Doctors() {
                         <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold border border-blue-100">
                           {doctor.name.charAt(0)}
                         </div>
-                        <div className="ml-4">
+                        <div className="ml-4 flex flex-col">
                           <div className="text-sm font-medium text-gray-800">{doctor.name}</div>
                           <div className="text-sm text-gray-500">{doctor.phone}</div>
+                          <Link 
+                            to={`/secretario/medico/editar/${doctor._id}`}
+                            className="text-xs text-[#095bb0] hover:text-[#063f7a] font-semibold mt-1 w-fit"
+                          >
+                            Editar dados
+                          </Link>
                         </div>
                       </div>
                     </td>
@@ -141,7 +148,7 @@ function Doctors() {
                 to="/secretario/medico/novo"
                 className="bg-[#095bb0] hover:bg-[#063f7a] text-white font-bold py-2 px-6 rounded-lg transition-colors inline-block"
               >
-                + Cadastrar Médico
+                Cadastrar Médico
               </Link>
             </div>
           )}

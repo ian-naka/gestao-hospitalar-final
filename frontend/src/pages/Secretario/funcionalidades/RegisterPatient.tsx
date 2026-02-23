@@ -7,6 +7,8 @@ import { AxiosError } from 'axios';
 import Input from '../../../components/form/Input';
 import SubmitButton from '../../../components/form/SubmitButton';
 
+import { formatCPF, sanitizeSearchInput, formatPhone } from '../../../utils/formatters';
+
 function RegisterPatient() {
   const [user, setUser] = useState({
     name: '',
@@ -22,7 +24,20 @@ function RegisterPatient() {
   const navigate = useNavigate();
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    setUser({ ...user, [e.target.name]: e.target.value });
+    const name = e.target.name; 
+    let value = e.target.value;
+
+    if (name === 'name') {
+      value = sanitizeSearchInput(value, 125);
+    } 
+    else if (name === 'cpf') {
+      value = formatCPF(value);
+    }
+    else if (name === 'phone') {
+      value = formatPhone(value);
+    }
+
+    setUser({ ...user, [name]: value });
   }
 
   async function handleSubmit(e: SyntheticEvent) {
@@ -39,16 +54,15 @@ function RegisterPatient() {
       setFlashMessage('Paciente cadastrado com sucesso!', 'success');
       navigate('/'); 
     } catch (error) {
-      const err = error as AxiosError<{ message: string }>;
-      const msg = err.response?.data?.message || 'Erro ao cadastrar paciente.';
+      const err = error as AxiosError<{ message: string; errors?: string[] }>;
+      const msg = err.response?.data?.errors?.[0] || err.response?.data?.message || 'Erro ao cadastrar paciente.';
       setFlashMessage(msg, 'error');
     }
   }
 
   return (
-    <section className="py-10 flex justify-center bg-gray-50 min-h-screen">
+    <section className="py-10 flex justify-center bg-gray-50 min-h-screen animate-fade-in-down">
       <div className="w-full max-w-4xl px-4">
-        
         
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold text-gray-800">Novo Paciente</h1>
@@ -57,7 +71,6 @@ function RegisterPatient() {
           </Link>
         </div>
 
-        
         <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
           <form onSubmit={handleSubmit}>
             
@@ -70,6 +83,8 @@ function RegisterPatient() {
                   name="name"
                   placeholder="Digite o nome do paciente"
                   handleOnChange={handleChange}
+                  value={user.name}
+                  maxLength={125} 
                 />
               </div>
 
@@ -80,6 +95,8 @@ function RegisterPatient() {
                   name="cpf"
                   placeholder="000.000.000-00"
                   handleOnChange={handleChange}
+                  value={user.cpf}
+                  maxLength={14} 
                 />
               </div>
 
@@ -90,6 +107,8 @@ function RegisterPatient() {
                   name="phone"
                   placeholder="(00) 00000-0000"
                   handleOnChange={handleChange}
+                  value={user.phone}
+                  maxLength={15} 
                 />
               </div>
 
@@ -100,6 +119,8 @@ function RegisterPatient() {
                   name="email"
                   placeholder="paciente@email.com"
                   handleOnChange={handleChange}
+                  value={user.email}
+                  maxLength={100}
                 />
               </div>
 
@@ -110,6 +131,8 @@ function RegisterPatient() {
                   name="medicalInsurance"
                   placeholder="Digite o Convênio"
                   handleOnChange={handleChange}
+                  value={user.medicalInsurance}
+                  maxLength={50}
                 />
               </div>
 
@@ -128,6 +151,8 @@ function RegisterPatient() {
                   name="password"
                   placeholder="Mínimo 6 caracteres"
                   handleOnChange={handleChange}
+                  value={user.password}
+                  maxLength={50}
                 />
               </div>
 
@@ -138,6 +163,8 @@ function RegisterPatient() {
                   name="confirmpassword"
                   placeholder="Repita a senha"
                   handleOnChange={handleChange}
+                  value={user.confirmpassword}
+                  maxLength={50}
                 />
               </div>
             </div>

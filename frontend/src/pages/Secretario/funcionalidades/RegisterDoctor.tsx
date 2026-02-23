@@ -7,9 +7,12 @@ import { AxiosError } from 'axios';
 import Input from '../../../components/form/Input';
 import SubmitButton from '../../../components/form/SubmitButton';
 
+import { sanitizeSearchInput, formatPhone, formatCRM, formatCPF } from '../../../utils/formatters';
+
 function RegisterDoctor() {
   const [user, setUser] = useState({
     name: '',
+    cpf: '',
     email: '',
     phone: '',
     crm: '',
@@ -22,7 +25,23 @@ function RegisterDoctor() {
   const navigate = useNavigate();
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    setUser({ ...user, [e.target.name]: e.target.value });
+    const name = e.target.name;
+    let value = e.target.value;
+
+    if (name === 'name') {
+      value = sanitizeSearchInput(value, 125);
+    }
+    else if (name === 'cpf') {
+      value = formatCPF(value);
+    }
+    else if (name === 'phone') {
+      value = formatPhone(value);
+    }
+    else if (name === 'crm') {
+      value = formatCRM(value);
+    }
+
+    setUser({ ...user, [name]: value });
   }
 
   async function handleSubmit(e: SyntheticEvent) {
@@ -42,10 +61,10 @@ function RegisterDoctor() {
       await api.post('/secretary/create-user', userData);
 
       setFlashMessage('Médico cadastrado com sucesso!', 'success');
-      navigate('/medicos'); //volta para a lista
+      navigate('/'); 
     } catch (error) {
-      const err = error as AxiosError<{ message: string }>;
-      const msg = err.response?.data?.message || 'Erro ao cadastrar médico.';
+      const err = error as AxiosError<{ message: string; errors?: string[] }>;
+      const msg = err.response?.data?.errors?.[0] || err.response?.data?.message || 'Erro ao cadastrar médico.';
       setFlashMessage(msg, 'error');
     }
   }
@@ -75,6 +94,20 @@ function RegisterDoctor() {
                   name="name"
                   placeholder="Dr. Nome Completo..."
                   handleOnChange={handleChange}
+                  value={user.name}
+                  maxLength={125}
+                />
+              </div>
+
+              <div>
+                <Input
+                  text="CPF"
+                  type="text"
+                  name="cpf"
+                  placeholder="000.000.000-00"
+                  handleOnChange={handleChange}
+                  value={user.cpf}
+                  maxLength={14}
                 />
               </div>
 
@@ -85,6 +118,8 @@ function RegisterDoctor() {
                   name="crm"
                   placeholder="123456/SP"
                   handleOnChange={handleChange}
+                  value={user.crm}
+                  maxLength={15}
                 />
               </div>
 
@@ -95,16 +130,20 @@ function RegisterDoctor() {
                   name="phone"
                   placeholder="(00) 90000-0000"
                   handleOnChange={handleChange}
+                  value={user.phone}
+                  maxLength={15}
                 />
               </div>
 
               <div className="col-span-2">
                 <Input
-                  text="Especialidades"
+                  text="Especialidades (Obrigatório)"
                   type="text"
                   name="specialties"
                   placeholder="Digite a área de atuação do médico"
                   handleOnChange={handleChange}
+                  value={user.specialties}
+                  maxLength={150}
                 />
               </div>
 
@@ -120,6 +159,8 @@ function RegisterDoctor() {
                   name="email"
                   placeholder="medico@hospital.com"
                   handleOnChange={handleChange}
+                  value={user.email}
+                  maxLength={100}
                 />
               </div>
 
@@ -130,6 +171,8 @@ function RegisterDoctor() {
                   name="password"
                   placeholder="Mínimo 6 caracteres"
                   handleOnChange={handleChange}
+                  value={user.password}
+                  maxLength={50}
                 />
               </div>
               <div>
@@ -139,6 +182,8 @@ function RegisterDoctor() {
                   name="confirmpassword"
                   placeholder="Repita a senha"
                   handleOnChange={handleChange}
+                  value={user.confirmpassword}
+                  maxLength={50}
                 />
               </div>
 

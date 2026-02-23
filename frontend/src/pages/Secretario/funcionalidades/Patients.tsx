@@ -5,6 +5,9 @@ import Input from '../../../components/form/Input';
 import useFlashMessage from '../../../hooks/useFlashMessage';
 import SubmitButton from '../../../components/form/SubmitButton';
 
+import { AxiosError } from 'axios';
+import { formatCPF, formatRoomNumber, sanitizeSearchInput } from '../../../utils/formatters'
+
 interface Patient {
   _id: string;
   name: string;
@@ -14,40 +17,36 @@ interface Patient {
   roomNumber?: string;
 }
 
-function formatCPF(cpf: string) {
-  if (!cpf) return '';
-  const numericCpf = cpf.replace(/\D/g, '');
-  return numericCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-}
-
-function formatRoomNumber(value: string) {
-  const cleaned = value.toUpperCase().replace(/[^0-9A-Z]/g, '');
-  const numbers = cleaned.slice(0, 3).replace(/[^0-9]/g, '');
-  
-  let letter = '';
-  if (numbers.length === 3) {
-    letter = cleaned.slice(3, 4).replace(/[^A-Z]/g, '');
-  }
-  
-  if (letter) {
-    return `${numbers}-${letter}`;
-  }
-  return numbers;
-}
-
 function Patients() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const termoUrl = searchParams.get('busca') || '';
-
-  const [busca, setBusca] = useState(termoUrl);
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const { setFlashMessage } = useFlashMessage();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const termoUrl = searchParams.get('busca') || '';
+  const [busca, setBusca] = useState(termoUrl);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [patientToAdmit, setPatientToAdmit] = useState<string | null>(null);
   const [patientToDischarge, setPatientToDischarge] = useState<string | null>(null);
   const [roomInput, setRoomInput] = useState('');
+  const [patientToDelete, setPatientToDelete] = useState<string | null>(null);
+
+  const handleDeletePatient = async (patientId: string) => {
+    try {
+      await api.delete(`/secretary/patients/${patientId}`);
+      
+      setFlashMessage("Paciente excluído com sucesso!", "success");
+      setPatientToDelete(null);
+      setPatients(patients.filter(p => p._id !== patientId));
+      
+    } catch (error) {
+      const err = error as AxiosError<{ message: string }>;
+      const msg = err.response?.data?.message || "Ocorreu um erro ao excluir o paciente.";
+      console.error("Erro ao excluir paciente:", err);
+      setFlashMessage(msg, "error");
+      setPatientToDelete(null);
+    }
+  };
 
   useEffect(() => {
     const fetchPatients = async () => {
@@ -90,9 +89,11 @@ function Patients() {
       setRoomInput('');
       setRefreshTrigger(prev => prev + 1);
       setFlashMessage(`Paciente ${patient.name} internado com sucesso!`, "success");
-    } catch (err) {
+    } catch (error) {
+      const err = error as AxiosError<{ message: string }>;
+      const msg = err.response?.data?.message || "Ocorreu um erro ao internar o paciente.";
       console.error("Erro ao internar paciente:", err);
-      setFlashMessage("Ocorreu um erro ao internar o paciente.", "error");
+      setFlashMessage(msg, "error");
     }
   };
 
@@ -145,7 +146,8 @@ function Patients() {
               name="busca"
               placeholder="Digite o nome do paciente..."
               value={busca}
-              handleOnChange={(e) => setBusca(e.target.value)}
+              maxLength={125}
+              handleOnChange={(e) => setBusca(sanitizeSearchInput(e.target.value))}
             />
           </div>
           <div className="mb-5">
@@ -170,7 +172,52 @@ function Patients() {
             {patients.length > 0 ? (
               patients.map((patient) => (
                 <tr key={patient._id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                  <td className="py-4 px-6 text-gray-800 font-medium">{patient.name}</td>
+                  <td className="py-4 px-6">
+                    {patientToDelete === patient._id ? (
+                      <div className="flex flex-col">
+                        <span className="text-gray-800 font-medium">{patient.name}</span>
+                        <div className="mt-1.5 inline-flex items-center bg-white border border-gray-200 shadow-sm px-2 py-1 rounded-md w-max">
+                          <span className="text-xs text-gray-600 font-medium mr-2 pl-1">Deseja mesmo excluir?</span>
+                          <div className="flex items-center gap-1">
+                            <button 
+                              onClick={() => handleDeletePatient(patient._id)}
+                              className="text-xs text-gray-500 hover:text-red-600 hover:bg-red-50 px-2 py-1 rounded transition-colors font-bold"
+                            >
+                              Sim
+                            </button>
+                            <button 
+                              onClick={() => setPatientToDelete(null)}
+                              className="text-xs text-gray-500 hover:text-red-600 hover:bg-red-50 px-2 py-1 rounded transition-colors font-bold"
+                            >
+                              Não
+                            </button>
+                          </div>
+                        </div>
+
+                      </div>
+                    ) : (
+                      <div className="flex flex-col">
+                        <span className="text-gray-800 font-medium">{patient.name}</span>
+                        <div className="flex items-center gap-3 mt-1">
+                          <Link 
+                            to={`/secretario/paciente/editar/${patient._id}`}
+                            className="text-xs text-[#095bb0] hover:text-[#063f7a] font-semibold transition-colors"
+                          >
+                            Editar dados
+                          </Link>
+                          
+                          <span className="text-gray-300 text-xs">|</span>
+                          
+                          <button 
+                            onClick={() => setPatientToDelete(patient._id)}
+                            className="text-xs text-gray-400 hover:text-red-600 font-semibold transition-colors"
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </td>
                   <td className="py-4 px-6 text-gray-500">{formatCPF(patient.cpf)}</td>
                   
                   <td className="py-4 px-6 text-center">

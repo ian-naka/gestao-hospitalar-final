@@ -393,8 +393,11 @@ export default class SecretaryController {
 
     static async checkVisitorStatus(req: Request, res: Response): Promise<void> {
         try {
-            const cpf = req.params.cpf as string;
+            let cpf = req.params.cpf as string;
 
+            if (!cpf.includes('.') && cpf.length === 11) {
+                cpf = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+            }
             if (!validateCPF(cpf)) {
                 res.status(422).json({ message: "CPF inválido! Verifique os números digitados." });
                 return;
@@ -451,7 +454,11 @@ export default class SecretaryController {
     static async registerVisit(req: Request, res: Response): Promise<void> {
         try {
             const { visitorName, visitorDocument } = req.body;
-            const patientCpf = req.body.patientCpf as string; 
+            let patientCpf = req.body.patientCpf as string; //mude para let
+
+            if (!patientCpf.includes('.') && patientCpf.length === 11) {
+                patientCpf = patientCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+            }
 
             //valida o cpf
             if (!validateCPF(patientCpf)) {
@@ -466,7 +473,7 @@ export default class SecretaryController {
             }
 
             if (!validateCPF(visitorDocument)) {
-                res.status(422).json({ message: "CPF do visitante inválido!" });
+                res.status(422).json({ message: "CPF do visitante inválido." });
                 return;
             }
 
@@ -509,7 +516,11 @@ export default class SecretaryController {
     }
     static async checkoutVisit(req: Request, res: Response): Promise<void> {
         try {
-            const cpf = req.params.cpf as string;
+            let cpf = req.params.cpf as string;
+
+            if (!cpf.includes('.') && cpf.length === 11) {
+                cpf = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+            }
 
             if (!validateCPF(cpf)) {
                 res.status(422).json({ message: "CPF inválido! Verifique os números digitados." });

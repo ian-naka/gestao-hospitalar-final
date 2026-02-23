@@ -13,6 +13,8 @@ import Doctors from './pages/Secretario/funcionalidades/Doctors';
 import RegisterDoctor from './pages/Secretario/funcionalidades/RegisterDoctor';
 import Visits from './pages/Secretario/funcionalidades/Visits';
 import Patients from './pages/Secretario/funcionalidades/Patients';
+import EditDoctor from './pages/Secretario/funcionalidades/EditDoctor';
+import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
 
 import { UserProvider, Context } from './context/UserContext';
 import React, { useContext } from 'react';
@@ -60,7 +62,15 @@ function App() {
             <Route path="/visitas" element={
                 <PrivateRoute><Visits /></PrivateRoute>
             } />
+            <Route path="/secretario/paciente/editar/:id" element={
+              <PrivateRoute><EditPatient /></PrivateRoute>
+          } />
+                      
+            <Route path="/secretario/medico/editar/:id" element={
+              <PrivateRoute><EditDoctor /></PrivateRoute>
+          } />
           </Routes>
+          
         </Container>
         <Footer />
       </UserProvider>  

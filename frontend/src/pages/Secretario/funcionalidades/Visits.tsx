@@ -7,7 +7,8 @@ import { AxiosError } from 'axios';
 import Input from '../../../components/form/Input';
 import SubmitButton from '../../../components/form/SubmitButton';
 
-//interfaces
+import { formatCPF, sanitizeSearchInput } from '../../../utils/formatters';
+
 interface CheckResult {
   status: 'ALLOWED' | 'DENIED' | 'OUT';
   message: string;
@@ -18,13 +19,6 @@ interface Patient {
   _id: string;
   name: string;
   cpf: string;
-}
-
-//formatador de CPF para a tabela
-function formatCPF(cpf: string) {
-  if (!cpf) return '';
-  const numericCpf = cpf.replace(/\D/g, '');
-  return numericCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
 }
 
 function Visits() {
@@ -75,12 +69,20 @@ function Visits() {
 
   async function handleRegisterVisit(e: SyntheticEvent) {
     e.preventDefault();
+
+    const cleanPatientCpf = patientCpf.replace(/\D/g, '');
+    const cleanVisitorCpf = visitor.visitorDocument.replace(/\D/g, '');
+
+    if (cleanPatientCpf === cleanVisitorCpf) {
+      setFlashMessage('CPF do visitante inválido.', 'error');
+      return;
+    }
+
     try {
-      const cleanCpf = patientCpf.replace(/\D/g, '');
       await api.post('/secretary/register-visit', {
-        patientCpf: cleanCpf,
+        patientCpf: cleanPatientCpf,
         visitorName: visitor.visitorName,
-        visitorDocument: visitor.visitorDocument
+        visitorDocument: cleanVisitorCpf
       });
 
       setFlashMessage('Visita registrada com sucesso!', 'success');
@@ -133,21 +135,22 @@ function Visits() {
           {!checkResult ? (
             <>
               <h2 className="text-xl font-semibold text-gray-700 mb-6 border-b pb-2">Consultar Paciente</h2>
-              <form onSubmit={handleCheckStatus} className="flex gap-4 items-end">
+              <form onSubmit={handleCheckStatus} className="flex gap-4 items-end p-1">
                 <div className="flex-1">
                   <Input
                     text="CPF do Paciente"
                     type="text"
                     name="patientCpf"
-                    placeholder="Digite o CPF (ex: 000.000.000-00)"
+                    placeholder="000.000.000-00"
+                    maxLength={14}
                     value={patientCpf}
-                    handleOnChange={(e) => setPatientCpf(e.target.value)}
+                    handleOnChange={(e) => setPatientCpf(formatCPF(e.target.value))}
                   />
                 </div>
                 <div className="pb-4">
                   <button 
                     type="submit"
-                    className="bg-[#095bb0] hover:bg-[#063f7a] text-white font-semibold text-sm py-2 px-6 rounded-lg transition-colors shadow-sm"
+                    className="bg-[#095bb0] hover:bg-[#063f7a] text-white font-semibold text-sm py-2 px-6 rounded-lg transition-colors shadow-sm h-[42px]"
                   >
                     Verificar Status
                   </button>
@@ -188,32 +191,33 @@ function Visits() {
               </div>
 
               {checkResult.status === 'ALLOWED' && (
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Registrar Visitante</h3>
-                  <form onSubmit={handleRegisterVisit}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-                      <div className="col-span-2">
+                <div className="animate-fadeIn">
+                    <h3 className="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Registrar Visitante</h3>
+                    <form onSubmit={handleRegisterVisit} className="p-1"> 
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6"> 
+                        <div className="col-span-2">
                         <Input
                           text="Nome do Visitante"
                           type="text"
                           name="visitorName"
                           placeholder="Nome completo"
                           value={visitor.visitorName}
-                          handleOnChange={(e) => setVisitor({ ...visitor, visitorName: e.target.value })}
+                          handleOnChange={(e) => setVisitor({ ...visitor, visitorName: sanitizeSearchInput(e.target.value) })}
                         />
                       </div>
                       <div className="col-span-2">
                         <Input
-                          text="Documento (CPF ou RG)"
+                          text="Documento (CPF)"
                           type="text"
                           name="visitorDocument"
-                          placeholder="Número do documento"
+                          placeholder="000.000.000-00"
+                          maxLength={14}
                           value={visitor.visitorDocument}
-                          handleOnChange={(e) => setVisitor({ ...visitor, visitorDocument: e.target.value })}
+                          handleOnChange={(e) => setVisitor({ ...visitor, visitorDocument: formatCPF(e.target.value) })}
                         />
                       </div>
                     </div>
-                    <div className="pt-4">
+                    <div className="pt-6">
                       <SubmitButton text="Confirmar Entrada" />
                     </div>
                   </form>
@@ -225,7 +229,7 @@ function Visits() {
                   <p className="text-gray-600 mb-6">O visitante atual precisa liberar o quarto antes que uma nova visita seja permitida.</p>
                   <button 
                     onClick={handleCheckoutVisit}
-                    className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all duration-300"
+                    className="bg-red-700 hover:bg-red-900 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all duration-300"
                   >
                     Registrar Saída do Visitante
                   </button>
