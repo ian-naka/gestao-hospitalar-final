@@ -81,13 +81,24 @@ export interface userDoctor extends userInterface {
 }
 
 export const Doctor = User.discriminator<userDoctor>('Doctor', new Schema({
-    crm: { // credencial de médico
+    cpf: {  
+        type: String, 
+        required: true, 
+        unique: true 
+    },
+    crm: { //credencial de médico
         type: String, 
         required: true, 
         unique: true },
 
-    specialties: [{ //especialidades de médico 
-         type: String }],
+    specialties: { 
+        type: [String], 
+        required: true,
+        validate: [
+            (val: string[]) => val.length > 0, 
+            'É obrigatório informar pelo menos uma especialidade.'
+        ]
+    },
 
     status: { //inatividade do médico ou não
         type: Boolean,

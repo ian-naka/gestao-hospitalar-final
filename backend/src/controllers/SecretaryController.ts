@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import { User, Patient, Doctor } from '../models/User';
 import { Visit } from '../models/Visit'
 import { z, ZodError } from 'zod';
@@ -12,7 +13,7 @@ interface AuthenticatedRequest extends Request {
 }
 
 const registerSchema = z.object({
-    name: z.string().min(3, "O nome deve ter pelo menos 3 caracteres."),
+    name: z.string().min(3, "O nome completo deve ter pelo menos 3 caracteres."),
     email: z.string().email("Insira um e-mail válido."),
     phone: z.string().min(10, "Telefone inválido."),
     password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres."),
@@ -30,61 +31,95 @@ const registerSchema = z.object({
 
 export default class SecretaryController {
 
-    static async createNewUser(req: Request, res: Response): Promise<void> {
+   static async createNewUser(req: Request, res: Response): Promise<void> {
+    
+        let validationErrors: { path: string, message: string }[] = [];
+
         try {
-            const validatedData = registerSchema.parse(req.body);
-            const { name, email, phone, password, role } = validatedData;
-
-            const userExists = await User.findOne({ email });
-            if (userExists) {
-                res.status(422).json({ message: 'Este e-mail já está em uso!' });
-                return;
+            registerSchema.parse(req.body);
+        } catch (error: any) {
+            if (error instanceof ZodError) {
+                validationErrors = error.issues.map((issue: any) => ({
+                    path: issue.path[0] as string,
+                    message: issue.message
+                }));
             }
+        }
+        const { name, email, phone, password, role, cpf, crm, medicalInsurance, specialties } = req.body;
 
-            if (role === 'Patient' && validatedData.cpf) {
-                if (await Patient.findOne({ cpf: validatedData.cpf })) {
-                    res.status(422).json({ message: 'CPF já cadastrado!' });
-                    return;
+        try {
+            if (email && !validationErrors.some(e => e.path === 'email')) {
+                const userExists = await User.findOne({ email });
+                if (userExists) {
+                    validationErrors.push({ path: 'email', message: 'Este e-mail já está em uso!' });
                 }
             }
 
-            if (role === 'Doctor' && validatedData.crm) {
-                if (await Doctor.findOne({ crm: validatedData.crm })) {
-                    res.status(422).json({ message: 'CRM já cadastrado!' });
-                    return;
+            if (role === 'Patient' || role === 'Doctor') {
+                if (!cpf) {
+                    validationErrors.push({ path: 'cpf', message: 'CPF é obrigatório.' });
+                } else if (!validateCPF(cpf)) {
+                    validationErrors.push({ path: 'cpf', message: 'CPF inválido! Verifique os números digitados.' });
+                } else {
+       
+                    const cpfExists = await User.findOne({ cpf });
+                    if (cpfExists) {
+                        validationErrors.push({ path: 'cpf', message: 'Este CPF já está cadastrado no sistema!' });
+                    }
                 }
             }
 
+            if (role === 'Doctor') {
+                if (!crm) {
+                    validationErrors.push({ path: 'crm', message: 'CRM é obrigatório para médicos.' });
+                } else {
+                    const crmExists = await Doctor.findOne({ crm });
+                    if (crmExists) {
+                        validationErrors.push({ path: 'crm', message: 'Este CRM já está cadastrado!' });
+                    }
+                }
+
+                if (!specialties || specialties.length === 0) {
+                    validationErrors.push({ path: 'specialties', message: 'É obrigatório informar pelo menos uma especialidade.' });
+                }
+            }
+
+            if (validationErrors.length > 0) {
+                const fieldPriority = ['name', 'cpf', 'crm', 'phone', 'specialties', 'email', 'password', 'confirmpassword'];
+
+                validationErrors.sort((a, b) => {
+                    let indexA = fieldPriority.indexOf(a.path);
+                    let indexB = fieldPriority.indexOf(b.path);
+                    
+                    if (indexA === -1) indexA = 999;
+                    if (indexB === -1) indexB = 999;
+
+                    return indexA - indexB;
+                });
+
+                const errorMessages = validationErrors.map(e => e.message);
+                res.status(422).json({ 
+                    message: errorMessages.join(', '), 
+                    errors: errorMessages 
+                });
+                return; 
+            }
+        
             const salt = await bcrypt.genSalt(12);
             const passwordHash = await bcrypt.hash(password, salt);
 
             let newUser;
 
             if (role === 'Patient') {
-                if (!validatedData.cpf) throw new Error("CPF é obrigatório para pacientes.");
-                
-                if (!validateCPF(validatedData.cpf)) {
-                    res.status(422).json({ message: "CPF inválido! Verifique os números digitados." });
-                    return;
-                }
-                const cpfExists = await Patient.findOne({ cpf: validatedData.cpf });
-                if (cpfExists) {
-                    res.status(422).json({ message: "Este CPF já está sendo utilizado por outro paciente!" });
-                    return;
-                }
                 newUser = new Patient({
                     name, email, phone, passwordHash, role,
-                    cpf: validatedData.cpf,
-                    medicalInsurance: validatedData.medicalInsurance,
-                    ReceiveVisitors: true 
+                    cpf, medicalInsurance, receiveVisitors: true 
                 });
             } else if (role === 'Doctor') {
-                if (!validatedData.crm) throw new Error("CRM é obrigatório para médicos.");
                 newUser = new Doctor({
                     name, email, phone, passwordHash, role,
-                    crm: validatedData.crm,
-                    specialties: validatedData.specialties || [],
-                    status: true
+                    cpf, // 
+                    crm, specialties, status: true
                 });
             } else {
                  res.status(400).json({ message: 'Tipo de usuário inválido.' });
@@ -101,18 +136,119 @@ export default class SecretaryController {
             });
 
         } catch (error: any) {
-            if (error instanceof ZodError) {
-                const errorMessages = error.issues.map((issue: any) => issue.message);
-                
-                const msg = errorMessages.join(', '); 
+            console.error(error);
+            res.status(500).json({ message: error.message || 'Erro interno no servidor.' });
+        }
+    }
+    static async getUserById(req: Request, res: Response): Promise<void> {
+        try {
+            const id = req.params.id as string;
+            // Busca o usuário e já remove a senha do retorno por segurança
+            const user = await User.findById(id).select('-passwordHash');
 
-                res.status(422).json({ 
-                    message: msg, 
-                    errors: errorMessages 
-                });
+            if (!user) {
+                res.status(404).json({ message: 'Usuário não encontrado.' });
                 return;
             }
-            res.status(500).json({ message: error.message || 'Erro no servidor.' });
+
+            res.status(200).json({ user });
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: 'Erro ao buscar usuário.' });
+        }
+    }
+
+    // Salva as edições
+    static async editUser(req: Request, res: Response): Promise<void> {
+        try {
+            const id = req.params.id as string;
+            const { name, email, phone, cpf, crm, medicalInsurance, specialties, password } = req.body;
+
+            // 1. Verifica se o usuário existe
+            const user = await User.findById(id);
+            if (!user) {
+                res.status(404).json({ message: 'Usuário não encontrado.' });
+                return;
+            }
+
+            // Converte o ID string da rota para um ObjectId do Mongoose
+            const objectId = new mongoose.Types.ObjectId(id);
+
+            let validationErrors: { path: string, message: string }[] = [];
+
+            // 2. Validações de Banco de Dados (Ignorando o próprio usuário com o ObjectId correto)
+            
+            // Checa E-mail
+            if (email && email !== user.email) {
+                const emailExists = await User.findOne({ email, _id: { $ne: objectId } });
+                if (emailExists) validationErrors.push({ path: 'email', message: 'Este e-mail já está em uso por outra pessoa!' });
+            }
+
+            // Checa CPF (Global)
+            if (cpf && cpf !== (user as any).cpf) {
+                if (!validateCPF(cpf)) {
+                    validationErrors.push({ path: 'cpf', message: 'CPF inválido!' });
+                } else {
+                    const cpfExists = await User.findOne({ cpf, _id: { $ne: objectId } });
+                    if (cpfExists) validationErrors.push({ path: 'cpf', message: 'Este CPF já pertence a outro cadastro!' });
+                }
+            }
+
+            // Checa CRM (Só se for médico)
+            if (user.role === 'Doctor' && crm && crm !== (user as any).crm) {
+                const crmExists = await Doctor.findOne({ crm, _id: { $ne: objectId } });
+                if (crmExists) validationErrors.push({ path: 'crm', message: 'Este CRM já pertence a outro médico!' });
+            }
+
+            // Valida Especialidade (Só se for médico)
+            if (user.role === 'Doctor' && (!specialties || specialties.length === 0)) {
+                validationErrors.push({ path: 'specialties', message: 'É obrigatório informar pelo menos uma especialidade.' });
+            }
+
+            // Se houver erros, ordena e devolve para o frontend
+            if (validationErrors.length > 0) {
+                const fieldPriority = ['name', 'cpf', 'crm', 'phone', 'specialties', 'email', 'password', 'confirmpassword'];
+                validationErrors.sort((a, b) => {
+                    let indexA = fieldPriority.indexOf(a.path);
+                    let indexB = fieldPriority.indexOf(b.path);
+                    return (indexA === -1 ? 999 : indexA) - (indexB === -1 ? 999 : indexB);
+                });
+
+                const errorMessages = validationErrors.map(e => e.message);
+                res.status(422).json({ message: errorMessages.join(', '), errors: errorMessages });
+                return;
+            }
+
+            // 3. Aplica as atualizações no objeto
+            user.name = name || user.name;
+            user.email = email || user.email;
+            user.phone = phone || user.phone;
+            
+            if (user.role === 'Patient') {
+                (user as any).cpf = cpf || (user as any).cpf;
+                (user as any).medicalInsurance = medicalInsurance !== undefined ? medicalInsurance : (user as any).medicalInsurance;
+            }
+
+            if (user.role === 'Doctor') {
+                (user as any).cpf = cpf || (user as any).cpf;
+                (user as any).crm = crm || (user as any).crm;
+                (user as any).specialties = specialties || (user as any).specialties;
+            }
+
+            // 4. Se a pessoa digitou uma senha nova, atualiza. Se não digitou, ignora.
+            if (password && password.trim() !== '') {
+                const salt = await bcrypt.genSalt(12);
+                user.passwordHash = await bcrypt.hash(password, salt);
+            }
+
+            // 5. Salva no banco
+            await user.save();
+
+            res.status(200).json({ message: 'Usuário atualizado com sucesso!' });
+
+        } catch (error: any) {
+            console.error(error);
+            res.status(500).json({ message: error.message || 'Erro interno no servidor.' });
         }
     }
     static async getAllPatients(req: Request, res: Response): Promise<void> {
@@ -212,6 +348,16 @@ export default class SecretaryController {
             if (isHospitalized) {
                 if (!roomNumber || roomNumber.trim() === '') {
                     res.status(422).json({ message: "O número do quarto é obrigatório para internar o paciente." });
+                    return;
+                }
+                const roomOccupied = await Patient.findOne({ 
+                    isHospitalized: true, 
+                    roomNumber: roomNumber.toUpperCase() 
+                });
+                if (roomOccupied && roomOccupied._id.toString() !== patient._id.toString()) {
+                    res.status(422).json({ 
+                        message: `O quarto ${roomNumber.toUpperCase()} já está ocupado por ${roomOccupied.name}.` 
+                    });
                     return;
                 }
                 patient.isHospitalized = true;
@@ -423,6 +569,34 @@ export default class SecretaryController {
         } catch (error) {
             console.error(error);
             res.status(500).json({ message: "Erro ao carregar dados do dashboard." });
+        }
+    }
+    static async deletePatient(req: Request, res: Response): Promise<void> {
+        try {
+         
+            const id = req.params.id as string;
+            const objectId = new mongoose.Types.ObjectId(id);
+            const patient = await Patient.findById(objectId);
+
+            if (!patient) {
+                res.status(404).json({ message: "Paciente não encontrado!" });
+                return;
+            }
+
+            if (patient.isHospitalized) {
+                res.status(422).json({ 
+                    message: "Não é possível excluir um paciente que está atualmente internado." 
+                });
+                return;
+            }
+            await Visit.deleteMany({ patientId: objectId });
+            await Patient.findByIdAndDelete(objectId);
+
+            res.status(200).json({ message: "Paciente excluído com sucesso do sistema." });
+
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao excluir o paciente." });
         }
     }
     

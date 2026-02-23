@@ -14,5 +14,8 @@ router.post('/register-visit', verifyToken, SecretaryController.registerVisit);
 router.patch('/checkout-visit/:cpf', verifyToken, SecretaryController.checkoutVisit);
 router.get('/all-patients', verifyToken, SecretaryController.getAllPatients);
 router.patch('/patients/:id/hospitalization', verifyToken, SecretaryController.updateHospitalizationStatus);
+router.get('/users/:id', SecretaryController.getUserById);
+router.patch('/edit-user/:id', SecretaryController.editUser);
+router.delete('/patients/:id', SecretaryController.deletePatient);
 
 export default router;
