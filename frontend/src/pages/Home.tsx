@@ -5,17 +5,15 @@ import DoctorHome from './Doctors/DoctorHome';
 import PatientHome from './Patients/PatientHome';
 
 function Home() {
-  const { authenticated } = useContext(Context);
+  const { authenticated, userRole } = useContext(Context);
 
   if (!authenticated) return null;
 
-  const role = localStorage.getItem('userRole'); 
-
-  if (role === 'Doctor') {
+  if (userRole === 'Doctor') {
     return <DoctorHome />;
   }
 
-  if (role === 'Patient') {
+  if (userRole === 'Patient') {
     return <PatientHome />;
   }
 

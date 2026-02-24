@@ -143,7 +143,7 @@ export default class SecretaryController {
     static async getUserById(req: Request, res: Response): Promise<void> {
         try {
             const id = req.params.id as string;
-            // Busca o usuário e já remove a senha do retorno por segurança
+            //busca o usuário e já remove a senha do retorno por segurança
             const user = await User.findById(id).select('-passwordHash');
 
             if (!user) {
@@ -158,33 +158,32 @@ export default class SecretaryController {
         }
     }
 
-    // Salva as edições
+    //salva as edições
     static async editUser(req: Request, res: Response): Promise<void> {
         try {
             const id = req.params.id as string;
             const { name, email, phone, cpf, crm, medicalInsurance, specialties, password } = req.body;
 
-            // 1. Verifica se o usuário existe
+            //verifica se o usuário existe
             const user = await User.findById(id);
             if (!user) {
                 res.status(404).json({ message: 'Usuário não encontrado.' });
                 return;
             }
 
-            // Converte o ID string da rota para um ObjectId do Mongoose
+            //converte o ID string da rota para um ObjectId do mongoose
             const objectId = new mongoose.Types.ObjectId(id);
 
             let validationErrors: { path: string, message: string }[] = [];
-
-            // 2. Validações de Banco de Dados (Ignorando o próprio usuário com o ObjectId correto)
+ 
             
-            // Checa E-mail
+            //checa email
             if (email && email !== user.email) {
                 const emailExists = await User.findOne({ email, _id: { $ne: objectId } });
                 if (emailExists) validationErrors.push({ path: 'email', message: 'Este e-mail já está em uso por outra pessoa!' });
             }
 
-            // Checa CPF (Global)
+            //checa cpf - global
             if (cpf && cpf !== (user as any).cpf) {
                 if (!validateCPF(cpf)) {
                     validationErrors.push({ path: 'cpf', message: 'CPF inválido!' });
@@ -194,18 +193,17 @@ export default class SecretaryController {
                 }
             }
 
-            // Checa CRM (Só se for médico)
+            //se for medico checa crm)
             if (user.role === 'Doctor' && crm && crm !== (user as any).crm) {
                 const crmExists = await Doctor.findOne({ crm, _id: { $ne: objectId } });
                 if (crmExists) validationErrors.push({ path: 'crm', message: 'Este CRM já pertence a outro médico!' });
             }
 
-            // Valida Especialidade (Só se for médico)
+            //valida especialidades
             if (user.role === 'Doctor' && (!specialties || specialties.length === 0)) {
                 validationErrors.push({ path: 'specialties', message: 'É obrigatório informar pelo menos uma especialidade.' });
             }
 
-            // Se houver erros, ordena e devolve para o frontend
             if (validationErrors.length > 0) {
                 const fieldPriority = ['name', 'cpf', 'crm', 'phone', 'specialties', 'email', 'password', 'confirmpassword'];
                 validationErrors.sort((a, b) => {
@@ -219,7 +217,7 @@ export default class SecretaryController {
                 return;
             }
 
-            // 3. Aplica as atualizações no objeto
+            //aplica as atualizacoes no objeto
             user.name = name || user.name;
             user.email = email || user.email;
             user.phone = phone || user.phone;
@@ -235,7 +233,7 @@ export default class SecretaryController {
                 (user as any).specialties = specialties || (user as any).specialties;
             }
 
-            // 4. Se a pessoa digitou uma senha nova, atualiza. Se não digitou, ignora.
+            //se a pessoa digitou uma senha nova, atualiza
             if (password && password.trim() !== '') {
                 const salt = await bcrypt.genSalt(12);
                 user.passwordHash = await bcrypt.hash(password, salt);
@@ -550,38 +548,6 @@ export default class SecretaryController {
         }
     }
 
-    static async getDashboardSummary(req: Request, res: Response): Promise<void> {
-        try {
-            const userId = (req as AuthenticatedRequest).user?.id;
-
-            if (!userId) {
-                res.status(401).json({ message: "Usuário não autenticado." });
-                return;
-            }
-
-            const currentUser = await User.findById(userId).select('name');
-            const patientsCount = await Patient.countDocuments();
-            const doctorsCount = await Doctor.countDocuments({ status: true });
-
-            const startOfToday = new Date();
-            startOfToday.setHours(0, 0, 0, 0);
-
-            const visitsCount = await Visit.countDocuments({
-                visitDate: { $gte: startOfToday } 
-            });
-
-            res.status(200).json({
-                userName: currentUser ? currentUser.name : 'Colaborador',
-                patients: patientsCount,
-                doctors: doctorsCount,
-                visits: visitsCount
-            });
-
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: "Erro ao carregar dados do dashboard." });
-        }
-    }
     static async deletePatient(req: Request, res: Response): Promise<void> {
         try {
          

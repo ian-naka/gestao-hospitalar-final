@@ -3,6 +3,7 @@ import useAuth from "../hooks/useAuth";
 
 interface UserContextType {
   authenticated: boolean;
+  userRole: string | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   login: (user: any) => void;
   logout: () => void;
@@ -13,10 +14,10 @@ const Context = createContext<UserContextType>({} as UserContextType);
 
 function UserProvider({ children }: { children: ReactNode }) {
 
-  const { authenticated, login, logout } = useAuth();
+  const { authenticated, userRole, login, logout } = useAuth();
 
   return (
-    <Context.Provider value={{ authenticated, login, logout }}>
+    <Context.Provider value={{ authenticated, userRole, login, logout }}>
       {children}
     </Context.Provider>
   );

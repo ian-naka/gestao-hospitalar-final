@@ -1,21 +1,23 @@
 import SecretaryController from '../controllers/SecretaryController';
+import AuthController from '../controllers/AuthController';
 import { Router } from 'express';
-import verifyToken from '../helpers/verify-token'
-import checkSecretaryRole from '../helpers/verify-role';
+import verifyToken from '../helpers/verify-token';
+import { checkRole } from '../helpers/check-role';
 
-const router = Router()
+const router = Router();
 
-router.post('/create-user', verifyToken, SecretaryController.createNewUser);
-router.get('/doctors', verifyToken, SecretaryController.getAllDoctors);
-router.patch('/doctor-status/:id', verifyToken, checkSecretaryRole, SecretaryController.updateDoctorStatus);
-router.get('/visit-status/:cpf', verifyToken, SecretaryController.checkVisitorStatus);
-router.get('/dashboard/summary', verifyToken, SecretaryController.getDashboardSummary);
-router.post('/register-visit', verifyToken, SecretaryController.registerVisit);
-router.patch('/checkout-visit/:cpf', verifyToken, SecretaryController.checkoutVisit);
-router.get('/all-patients', verifyToken, SecretaryController.getAllPatients);
-router.patch('/patients/:id/hospitalization', verifyToken, SecretaryController.updateHospitalizationStatus);
-router.get('/users/:id', SecretaryController.getUserById);
-router.patch('/edit-user/:id', SecretaryController.editUser);
-router.delete('/patients/:id', SecretaryController.deletePatient);
+router.post('/create-user', verifyToken, checkRole('Secretary'), SecretaryController.createNewUser);
+router.get('/doctors', verifyToken, checkRole('Secretary'), SecretaryController.getAllDoctors);
+router.patch('/doctor-status/:id', verifyToken, checkRole('Secretary'), SecretaryController.updateDoctorStatus);
+router.get('/visit-status/:cpf', verifyToken, checkRole('Secretary'), SecretaryController.checkVisitorStatus);
+router.get('/dashboard/summary', verifyToken, checkRole('Secretary'), AuthController.getDashboardSummary);
+router.post('/register-visit', verifyToken, checkRole('Secretary'), SecretaryController.registerVisit);
+router.patch('/checkout-visit/:cpf', verifyToken, checkRole('Secretary'), SecretaryController.checkoutVisit);
+router.get('/all-patients', verifyToken, checkRole('Secretary'), SecretaryController.getAllPatients);
+router.patch('/patients/:id/hospitalization', verifyToken, checkRole('Secretary'), SecretaryController.updateHospitalizationStatus);
+router.delete('/patients/:id', verifyToken, checkRole('Secretary'), SecretaryController.deletePatient);
+router.get('/users/:id', verifyToken, checkRole('Secretary'), SecretaryController.getUserById);
+
+router.patch('/edit-user/:id', verifyToken, SecretaryController.editUser);
 
 export default router;

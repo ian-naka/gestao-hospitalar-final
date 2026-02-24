@@ -14,6 +14,8 @@ export default function useAuth() {
     return false;
   });
 
+  const [userRole, setUserRole] = useState<string | null>(localStorage.getItem('userRole'));
+
   const navigate = useNavigate();
   const { setFlashMessage } = useFlashMessage()
 
@@ -39,10 +41,9 @@ export default function useAuth() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function authUser(data: any) {
     setAuthenticated(true);
+    setUserRole(data.role); 
     localStorage.setItem('token', data.token);
-    if (data.role) {
-        localStorage.setItem('userRole', data.role);
-    }
+    localStorage.setItem('userRole', data.role); 
     api.defaults.headers.Authorization = `Bearer ${data.token}`;
     navigate('/');
   }
@@ -57,5 +58,5 @@ export default function useAuth() {
     navigate('/login');
   }
 
-  return { authenticated, login, logout };
+  return { authenticated, userRole, login, logout };
 }
