@@ -1,11 +1,18 @@
 import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
-import { User, Patient, Doctor, Secretary } from '../models/User'
+import { User, Patient, Doctor, Secretary, userDoctor } from '../models/User'
+import { Visit } from '../models/Visit';
 import { z, ZodError } from 'zod';
 import jwt from 'jsonwebtoken';
 
 import createUserToken from '../helpers/create-user-token';
 import getToken from '../helpers/get-token';
+
+interface AuthenticatedRequest extends Request {
+    user?: {
+        id: string;
+    }
+}
 
 // regras de validacao via zod
 const registerSchema = z.object({
@@ -144,4 +151,72 @@ static async login(req: Request, res: Response): Promise<void> {
             res.status(500).json({ message: 'Erro ao atualizar usuário.' });
         }
     }
+
+    static async getDashboardSummary(req: Request, res: Response): Promise<void> {
+    try {
+        const userId = (req as AuthenticatedRequest).user?.id;
+        if (!userId) {
+            res.status(401).json({ message: "Usuário não autenticado." });
+            return;
+        }
+
+        const currentUser = await User.findById(userId);
+        if (!currentUser) {
+            res.status(404).json({ message: "Usuário não encontrado." });
+            return;
+        }
+
+        if (currentUser.role === 'Doctor') {
+            const doctorData = (currentUser as unknown) as userDoctor;
+
+            const myPatients = await Patient.find({ 
+                doctor: userId, 
+                isHospitalized: true 
+            }).select('name roomNumber receiveVisitors');
+
+            res.status(200).json({
+                doctor: {
+                    name: doctorData.name,
+                    crm: doctorData.crm,
+                    specialty: doctorData.specialties[0]
+                },
+                patients: myPatients.map(p => ({
+                    _id: p._id,
+                    name: p.name,
+                    room: p.roomNumber || 'N/A',
+                    allowVisits: p.receiveVisitors
+                })),
+                isDoctor: true
+            });
+            return;
+        }
+
+        if (currentUser.role === 'Secretary') {
+            const patientsCount = await Patient.countDocuments();
+            const doctorsCount = await Doctor.countDocuments({ status: true });
+
+            const startOfToday = new Date();
+            startOfToday.setHours(0, 0, 0, 0);
+
+            const visitsCount = await Visit.countDocuments({
+                visitDate: { $gte: startOfToday }
+            });
+
+            res.status(200).json({
+                userName: currentUser.name,
+                patientsCount: patientsCount,
+                doctorsCount: doctorsCount,
+                visitsCount: visitsCount,
+                isDoctor: false
+            });
+            return;
+        }
+
+        res.status(403).json({ message: "Acesso não autorizado para este perfil." });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Erro ao carregar dados do dashboard." });
+    }
+}
 }

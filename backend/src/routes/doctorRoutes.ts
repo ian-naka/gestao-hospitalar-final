@@ -1,11 +1,13 @@
 import DoctorController from "../controllers/DoctorController";
+import AuthController from "../controllers/AuthController";
 import { Router } from "express";
 import verifyToken from '../helpers/verify-token'
-
+import { checkRole } from "../helpers/check-role";
 const router = Router()
 
 router.post('/schedule', verifyToken, DoctorController.defineSchedule);
 router.get('/schedule', verifyToken, DoctorController.getMySchedule);
 router.delete('/schedule/:dayOfWeek', verifyToken, DoctorController.deleteScheduleDay);
 router.patch('/hospitalization/:patientId', verifyToken, DoctorController.updateHospitalization);
+router.get('/dashboard/summary', verifyToken, checkRole('Doctor'), AuthController.getDashboardSummary);
 export default router;

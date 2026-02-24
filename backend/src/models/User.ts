@@ -49,6 +49,7 @@ export interface userPatient extends userInterface {
     receiveVisitors: boolean;
     isHospitalized?: boolean;      
     roomNumber?: string;
+    doctor?: mongoose.Types.ObjectId;
 }
 
 export const Patient = User.discriminator<userPatient>('Patient', new Schema({
@@ -71,6 +72,11 @@ export const Patient = User.discriminator<userPatient>('Patient', new Schema({
     roomNumber: {
         type: String,
         required: false 
+    },
+    doctor: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Doctor', 
+        required: false
     }
 }));
 
