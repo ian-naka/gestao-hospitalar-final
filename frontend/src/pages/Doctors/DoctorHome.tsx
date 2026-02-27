@@ -110,7 +110,7 @@ function DoctorHome() {
                         : 'bg-red-100 text-red-600 border border-red-200'
                       }`}
                     >
-                      {patient.allowVisits ? '✅ PERMITIDA' : '🚫 BLOQUEADA'}
+                      {patient.allowVisits ? ' PERMITIDA' : ' BLOQUEADA'}
                     </button>
                   </td>
                 </tr>

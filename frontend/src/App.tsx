@@ -9,6 +9,8 @@ import { PrivateRoute } from './components/layout/PrivateRoute';
 
 import Login from './pages/Auth/Login';
 import Home from './pages/Home';
+
+//secretary
 import RegisterPatient from './pages/Secretario/funcionalidades/RegisterPatient';
 import Doctors from './pages/Secretario/funcionalidades/Doctors';
 import RegisterDoctor from './pages/Secretario/funcionalidades/RegisterDoctor';
@@ -16,6 +18,9 @@ import Visits from './pages/Secretario/funcionalidades/Visits';
 import Patients from './pages/Secretario/funcionalidades/Patients';
 import EditDoctor from './pages/Secretario/funcionalidades/EditDoctor';
 import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
+
+//doutor
+import DoctorSchedule from './pages/Doctors/DoctorSchedule';
 
 import { UserProvider } from './context/UserContext';
 
@@ -36,8 +41,6 @@ function App() {
                   <Home />
                 </PrivateRoute>
               } />
-
-              {/* Agora o role="Secretary" vai funcionar porque o componente importado o reconhece */}
               <Route path="/secretario/pacientes" element={
                 <PrivateRoute role="Secretary">
                   <Patients />
@@ -77,6 +80,11 @@ function App() {
               <Route path="/secretario/medico/editar/:id" element={
                 <PrivateRoute role="Secretary">
                   <EditDoctor />
+                </PrivateRoute>
+              } />
+              <Route path="/medico/agenda" element={
+                <PrivateRoute role="Doctor">
+                  <DoctorSchedule/>
                 </PrivateRoute>
               } />
             </Routes>
