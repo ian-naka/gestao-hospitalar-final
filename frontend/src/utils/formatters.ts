@@ -64,3 +64,8 @@ export function formatCRM(crm: string) {
   return numbers;
 }
 
+export function sanitizeMedicalText(value: string, maxLength: number) {
+  const noTags = value.replace(/<[^>]*>?/gm, '');
+  //limita o tamanho para não sobrecarregar o banco/PDF
+  return noTags.slice(0, maxLength);
+}

@@ -324,70 +324,86 @@ export default class SecretaryController {
         }
     }
     static async updateHospitalizationStatus(req: Request, res: Response): Promise<void> {
-        try {
-            const { id } = req.params; //ID do paciente
-            const { isHospitalized, roomNumber } = req.body;
+    try {
+        const { id } = req.params; // id do paciente
+        const { isHospitalized, roomNumber, doctorId } = req.body;
 
-            //validação simples
-            if (typeof isHospitalized !== 'boolean') {
-                res.status(422).json({ message: "O status de internação deve ser booleano (true/false)." });
-                return;
-            }
-
-            //busca o paciente
-            const patient = await Patient.findById(id);
-
-            if (!patient) {
-                res.status(404).json({ message: "Paciente não encontrado!" });
-                return;
-            }
-
-            //lógica de Internação vs Alta
-            if (isHospitalized) {
-                if (!roomNumber || roomNumber.trim() === '') {
-                    res.status(422).json({ message: "O número do quarto é obrigatório para internar o paciente." });
-                    return;
-                }
-                const roomOccupied = await Patient.findOne({ 
-                    isHospitalized: true, 
-                    roomNumber: roomNumber.toUpperCase() 
-                });
-                if (roomOccupied && roomOccupied._id.toString() !== patient._id.toString()) {
-                    res.status(422).json({ 
-                        message: `O quarto ${roomNumber.toUpperCase()} já está ocupado por ${roomOccupied.name}.` 
-                    });
-                    return;
-                }
-                patient.isHospitalized = true;
-                patient.roomNumber = roomNumber;
-            } else {
-                patient.isHospitalized = false;
-                patient.roomNumber = undefined; //limpa o quarto
-                
-                await Visit.updateMany(
-                    { patientId: patient._id, status: 'ACTIVE' },
-                    { $set: { status: 'FINISHED' } }
-                );
-            }
-
-            await patient.save();
-
-            const statusMsg = isHospitalized ? `internado no quarto ${roomNumber}` : "recebeu alta";
-            res.status(200).json({ 
-                message: `O paciente ${patient.name} ${statusMsg} com sucesso!`,
-                patient: {
-                    _id: patient._id,
-                    name: patient.name,
-                    isHospitalized: patient.isHospitalized,
-                    roomNumber: patient.roomNumber
-                }
-            });
-
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: "Erro ao atualizar status de internação do paciente." });
+        // validação básica
+        if (typeof isHospitalized !== 'boolean') {
+            res.status(422).json({ message: "O status de internação deve ser informado." });
+            return;
         }
+
+        const patient = await Patient.findById(id);
+        if (!patient) {
+            res.status(404).json({ message: "Paciente não encontrado!" });
+            return;
+        }
+
+        //logica de internacao
+        if (isHospitalized) {
+            //valida se enviou medico e quarto
+            if (!roomNumber || !doctorId) {
+                res.status(422).json({ message: "Médico e Quarto são obrigatórios para internação." });
+                return;
+            }
+
+            //verifica se o médico existe
+            const doctor = await User.findOne({ _id: doctorId, role: 'Doctor' });
+            if (!doctor) {
+                res.status(404).json({ message: "Médico não encontrado." });
+                return;
+            }
+
+            //verifica se o quarto está ocupado
+            const roomOccupied = await Patient.findOne({ 
+                isHospitalized: true, 
+                roomNumber: roomNumber.toUpperCase() 
+            });
+            
+            if (roomOccupied && roomOccupied._id.toString() !== patient._id.toString()) {
+                res.status(422).json({ 
+                    message: `O quarto ${roomNumber.toUpperCase()} já está ocupado por ${roomOccupied.name}.` 
+                });
+                return;
+            }
+
+            //atualiza dados de internação
+            patient.isHospitalized = true;
+            patient.roomNumber = roomNumber.toUpperCase();
+            patient.doctor = new mongoose.Types.ObjectId(doctorId);
+            patient.receiveVisitors = false; //padrão de segurança
+
+        } 
+        else {
+            patient.isHospitalized = false;
+            patient.roomNumber = undefined;
+            patient.doctor = undefined; //remove o vínculo com o médico
+            patient.receiveVisitors = false;
+
+            //finaliza visitas ativas automaticamente
+            await Visit.updateMany(
+                { patientId: patient._id, status: 'ACTIVE' },
+                { $set: { status: 'FINISHED' } }
+            );
+        }
+
+        await patient.save();
+
+        const statusMsg = isHospitalized 
+            ? `internado no quarto ${roomNumber} sob cuidados médicos.` 
+            : "recebeu alta e todas as visitas foram finalizadas.";
+
+        res.status(200).json({ 
+            message: `O paciente ${patient.name} ${statusMsg}`,
+            patient 
+        });
+
+    } catch (error) {
+        console.error("Erro ao atualizar internação:", error);
+        res.status(500).json({ message: "Erro interno ao processar status de internação." });
     }
+}
 
     static async checkVisitorStatus(req: Request, res: Response): Promise<void> {
         try {
@@ -576,5 +592,6 @@ export default class SecretaryController {
             res.status(500).json({ message: "Erro ao excluir o paciente." });
         }
     }
+    
     
 }

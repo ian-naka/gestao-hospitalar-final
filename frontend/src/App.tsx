@@ -20,7 +20,8 @@ import EditDoctor from './pages/Secretario/funcionalidades/EditDoctor';
 import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
 
 //doutor
-import DoctorSchedule from './pages/Doctors/DoctorSchedule';
+import DoctorSchedule from './pages/Doctors/funcionalidades/DoctorSchedule';
+import DoctorDocuments from './pages/Doctors/funcionalidades/DoctorDocuments';
 
 import { UserProvider } from './context/UserContext';
 
@@ -85,6 +86,11 @@ function App() {
               <Route path="/medico/agenda" element={
                 <PrivateRoute role="Doctor">
                   <DoctorSchedule/>
+                </PrivateRoute>
+              } />
+              <Route path="/medico/documentos" element={
+                <PrivateRoute role="Doctor">
+                  <DoctorDocuments/>
                 </PrivateRoute>
               } />
             </Routes>

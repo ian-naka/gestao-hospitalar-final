@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { MedicalDocument } from '../models/MedicalDocument';
 import { User } from '../models/User'; 
+import { Appointment } from '../models/Appointment';
 import getToken from '../helpers/get-token';
 import jwt from 'jsonwebtoken';
 import PDFDocument from 'pdfkit';
@@ -10,6 +11,9 @@ export default class DocumentController {
     static async createDocument(req: Request, res: Response): Promise<void> {
         try {
             const { title, content, patientId, type } = req.body;
+
+            const cleanTitle = title.replace(/<[^>]*>?/gm, '').substring(0, 100);
+            const cleanContent = content.replace(/<[^>]*>?/gm, '').substring(0, 2000);
 
             if (!['Prescription', 'Certificate'].includes(type)) {
                 res.status(422).json({ message: "Tipo inválido. Use 'Prescription' ou 'Certificate'." });
@@ -33,13 +37,27 @@ export default class DocumentController {
             });
 
             await newDoc.save();
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        const endOfToday = new Date();
+        endOfToday.setHours(23, 59, 59, 999);
 
-            res.status(201).json({ message: "Documento emitido com sucesso!", docId: newDoc._id });
+       await Appointment.findOneAndUpdate(
+    { 
+        doctor: decoded.id, 
+        patient: patientId, 
+        status: 'Scheduled',
+        date: { $gte: startOfToday, $lte: endOfToday }
+    },
+    { status: 'Completed', notes: `Documento emitido: ${title}` }
+);
 
-        } catch (error) {
-            res.status(500).json({ message: "Erro ao criar documento." });
-        }
+        res.status(201).json({ message: "Documento emitido e consulta finalizada!", docId: newDoc._id });
+
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao criar documento." });
     }
+}
 
     static async getMyDocuments(req: Request, res: Response): Promise<void> {
         try {

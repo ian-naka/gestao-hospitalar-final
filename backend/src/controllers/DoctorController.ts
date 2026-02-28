@@ -5,6 +5,8 @@ import { z, ZodError } from 'zod';
 import getToken from '../helpers/get-token';
 import jwt from 'jsonwebtoken';
 
+import { Appointment } from '../models/Appointment';
+
 const scheduleSchema = z.object({
     dayOfWeek: z.number().min(0).max(6), 
     startTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Formato deve ser HH:mm"),
@@ -141,4 +143,35 @@ export default class DoctorController {
             res.status(500).json({ message: "Erro ao atualizar internação." });
         }
     }
+    static async getAppointmentsByDate(req: Request, res: Response): Promise<void> {
+    try {
+        const { date } = req.query; 
+        const token = getToken(req);
+        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+
+        if (!date) {
+            res.status(400).json({ message: "Data é obrigatória." });
+            return;
+        }
+
+        const startOfDay = new Date(`${date}T00:00:00.000Z`);
+        const endOfDay = new Date(`${date}T23:59:59.999Z`);
+
+        const appointments = await Appointment.find({
+            doctor: decoded.id,
+            date: { $gte: startOfDay, $lte: endOfDay },
+            status: { $ne: 'Canceled' }
+        }).select('date'); 
+
+        const bookedTimes = appointments.map(app => {
+            const d = new Date(app.date);
+            return d.getUTCHours().toString().padStart(2, '0') + ":" + 
+                   d.getUTCMinutes().toString().padStart(2, '0');
+        });
+
+        res.status(200).json(bookedTimes);
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao buscar agendamentos do dia." });
+    }
+}
 }

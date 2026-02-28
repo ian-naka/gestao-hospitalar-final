@@ -1,3 +1,5 @@
+import type { AxiosResponse } from 'axios';
+
 //converte hh:mm para minutos totais para calculos
 export const timeToMinutes = (time: string): number => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -38,3 +40,23 @@ export const weekDays = [
   'domingo', 'segunda-feira', 'terca-feira', 
   'quarta-feira', 'quinta-feira', 'sexta-feira', 'sabado'
 ];
+
+export const downloadBlobFile = (response: AxiosResponse, fileName: string) => {
+  // cria um link temporario na memoria do navegador
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  
+  link.href = url;
+  link.setAttribute('download', `${fileName}.pdf`);
+
+  // adiciona o link ao documento, clica e remove
+  document.body.appendChild(link);
+  link.click();
+  
+  if (link.parentNode) {
+    link.parentNode.removeChild(link);
+  }
+
+  // limpa o cache da url para nao vazar memoria
+  window.URL.revokeObjectURL(url);
+};

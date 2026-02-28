@@ -17,6 +17,11 @@ interface Patient {
   roomNumber?: string;
 }
 
+interface Doctor {
+  _id: string;
+  name: string;
+}
+
 function Patients() {
 
   const { setFlashMessage } = useFlashMessage();
@@ -25,10 +30,12 @@ function Patients() {
   const termoUrl = searchParams.get('busca') || '';
   const [busca, setBusca] = useState(termoUrl);
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [patientToAdmit, setPatientToAdmit] = useState<string | null>(null);
   const [patientToDischarge, setPatientToDischarge] = useState<string | null>(null);
   const [roomInput, setRoomInput] = useState('');
+  const [selectedDoctor, setSelectedDoctor] = useState('');
   const [patientToDelete, setPatientToDelete] = useState<string | null>(null);
 
   const handleDeletePatient = async (patientId: string) => {
@@ -62,6 +69,18 @@ function Patients() {
     fetchPatients();
   }, [termoUrl, refreshTrigger, setFlashMessage]); 
 
+  useEffect(() => {
+  const fetchDoctors = async () => {
+    try {
+      const response = await api.get('/secretary/doctors');
+      setDoctors(response.data.doctors || []);
+    } catch (err) {
+      console.error("Erro ao buscar médicos:", err);
+    }
+  };
+  fetchDoctors();
+}, []);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (busca.trim()) {
@@ -78,11 +97,12 @@ function Patients() {
       setFlashMessage("Formato de quarto inválido! Utilize 3 números e 1 letra (Ex: 105-B).", "error");
       return;
     }
-
+    
     try {
       await api.patch(`/secretary/patients/${patient._id}/hospitalization`, { 
           isHospitalized: true, 
-          roomNumber: roomInput 
+          roomNumber: roomInput,
+          doctorId: selectedDoctor
       });
       
       setPatientToAdmit(null);
@@ -115,6 +135,7 @@ function Patients() {
   const cancelAdmission = () => {
     setPatientToAdmit(null);
     setRoomInput('');
+    setSelectedDoctor('');
   };
 
   const cancelDischarge = () => {
@@ -220,7 +241,7 @@ function Patients() {
                   </td>
                   <td className="py-4 px-6 text-gray-500">{formatCPF(patient.cpf)}</td>
                   
-                  <td className="py-4 px-6 text-center">
+                 <td className="py-4 px-6 text-center">
                     {patient.isHospitalized ? (
                       patientToDischarge === patient._id ? (
                         <div className="flex items-center justify-center gap-2">
@@ -250,28 +271,42 @@ function Patients() {
                         </button>
                       )
                     ) : patientToAdmit === patient._id ? (
-                      <div className="flex items-center justify-center gap-2">
-                        <input 
-                          type="text" 
-                          value={roomInput}
-                          onChange={(e) => setRoomInput(formatRoomNumber(e.target.value))}
-                          placeholder="Ex: 105-B" 
-                          maxLength={5}
-                          className="border border-blue-200 rounded px-2 py-1 text-sm w-[5.5rem] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-center uppercase"
-                          autoFocus
-                        />
-                        <button 
-                          onClick={() => handleConfirmAdmission(patient)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-bold transition-colors"
-                        >
-                          OK
-                        </button>
-                        <button 
-                          onClick={cancelAdmission}
-                          className="bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-1 rounded text-xs font-bold transition-colors"
-                        >
-                          X
-                        </button>
+                      <div className="flex flex-col gap-2 p-2 bg-blue-50 rounded-lg border border-blue-100 min-w-[220px]">
+                        <div className="flex gap-2">
+                          <input 
+                            type="text" 
+                            value={roomInput}
+                            onChange={(e) => setRoomInput(formatRoomNumber(e.target.value))}
+                            placeholder="Quarto" 
+                            maxLength={5}
+                            className="border border-blue-200 rounded px-2 py-1 text-sm w-20 focus:outline-none uppercase text-center"
+                            autoFocus
+                          />
+                          <select 
+                            value={selectedDoctor}
+                            onChange={(e) => setSelectedDoctor(e.target.value)}
+                            className="border border-blue-200 rounded px-2 py-1 text-sm flex-1 focus:outline-none bg-white"
+                          >
+                            <option value="">Médico Responsável</option>
+                            {doctors.map(doc => (
+                              <option key={doc._id} value={doc._id}>Dr(a). {doc.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <button 
+                            onClick={() => handleConfirmAdmission(patient)}
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs font-bold transition-colors"
+                          >
+                            OK
+                          </button>
+                          <button 
+                            onClick={cancelAdmission}
+                            className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded text-xs font-bold transition-colors"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <button

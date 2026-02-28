@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import { User, Patient, Doctor, Secretary, userDoctor } from '../models/User'
 import { Visit } from '../models/Visit';
+import { Appointment } from '../models/Appointment';
 import { z, ZodError } from 'zod';
 import jwt from 'jsonwebtoken';
 
@@ -166,30 +167,59 @@ static async login(req: Request, res: Response): Promise<void> {
             return;
         }
 
-        if (currentUser.role === 'Doctor') {
-            const doctorData = (currentUser as unknown) as userDoctor;
+       if (currentUser.role === 'Doctor') {
+    const doctorData = (currentUser as unknown) as userDoctor;
 
-            const myPatients = await Patient.find({ 
-                doctor: userId, 
-                isHospitalized: true 
-            }).select('name roomNumber receiveVisitors');
+    //pacientes internados (para o seu card de controle de visitas/leitos)
+    const hospitalized = await Patient.find({ 
+        doctor: userId, 
+        isHospitalized: true 
+    }).select('name roomNumber receiveVisitors');
 
-            res.status(200).json({
-                doctor: {
-                    name: doctorData.name,
-                    crm: doctorData.crm,
-                    specialty: doctorData.specialties[0]
-                },
-                patients: myPatients.map(p => ({
-                    _id: p._id,
-                    name: p.name,
-                    room: p.roomNumber || 'N/A',
-                    allowVisits: p.receiveVisitors
-                })),
-                isDoctor: true
+    //agenda de hoje (para o card de atendimentos)
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+
+    const appointments = await Appointment.find({
+        doctor: userId,
+        date: { $gte: startOfToday, $lte: endOfToday },
+        status: { $ne: 'Canceled' }
+    }).populate('patient', 'name');
+    const uniqueAppointments = [];
+    const seenIds = new Set();
+
+    for (const app of appointments) {
+        const p = app.patient as any;
+        if (p && !seenIds.has(p._id.toString())) {
+            seenIds.add(p._id.toString());
+            uniqueAppointments.push({
+                _id: p._id,
+                name: p.name,
+                status: app.status
             });
-            return;
         }
+    }
+    res.status(200).json({
+        doctor: { name: doctorData.name, crm: doctorData.crm },
+        //lista para o card de gestao de internacao
+        hospitalizedPatients: hospitalized.map(p => ({
+            _id: p._id,
+            name: p.name,
+            room: p.roomNumber,
+            allowVisits: p.receiveVisitors
+        })),
+        //lista para a agenda do dia
+        dailySchedule: appointments.map(app => ({
+        _id: (app.patient as any)?._id || '',
+        name: (app.patient as any)?.name || 'Paciente Externo', // Removido o "_" antes de name
+        status: app.status
+    })),
+        isDoctor: true
+    });
+    return;
+}
 
         if (currentUser.role === 'Secretary') {
             const patientsCount = await Patient.countDocuments();
