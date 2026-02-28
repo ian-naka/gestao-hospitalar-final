@@ -23,6 +23,7 @@ function DoctorSchedule() {
   const [slotDuration, setSlotDuration] = useState(30);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [bookedTimesOnly, setBookedTimesOnly] = useState<string[]>([]);
+  const [patientList, setPatientList] = useState<{id: string, patientName: string, date: string, time: string}[]>([]);
 
   const fetchSchedules = useCallback(async () => {
     try {
@@ -40,26 +41,40 @@ function DoctorSchedule() {
     loadData();
   }, [fetchSchedules]);
 
+  // 2. Busca Ocupação (vermelho) E Lista de Pacientes (nomes)
   useEffect(() => {
     let isMounted = true;
-    const loadBookedTimes = async () => {
+    
+    const loadDayInfo = async () => {
       try {
-        const response = await api.get(`/doctor/appointments-day?date=${selectedDate}`);
+        // Chamada A: Para pintar os horários de vermelho
+        const resOccupied = await api.get(`/doctor/appointments-day?date=${selectedDate}`);
+        
+        // Chamada B: Para pegar os nomes e horários (A nova rota que você criou)
+        const resPatients = await api.get(`/doctor/patient-list?date=${selectedDate}`);
+
         if (isMounted) {
-          const data = response.data;
-          if (data.length > 0 && typeof data[0] === 'object') {
-            setBookedTimesOnly(data.map((item: { time: string }) => item.time));
+          // Atualiza os quadradinhos vermelhos
+          const dataOccupied = resOccupied.data;
+          if (dataOccupied.length > 0 && typeof dataOccupied[0] === 'object') {
+            setBookedTimesOnly(dataOccupied.map((item: { time: string }) => item.time));
           } else {
-            setBookedTimesOnly(data);
+            setBookedTimesOnly(dataOccupied);
           }
+
+          // Atualiza a lista de nomes (supondo que você criou o estado [patientList, setPatientList])
+          setPatientList(resPatients.data);
         }
       } catch (err) {
-        console.error("Erro ao buscar ocupação do dia:", err);
-        if (isMounted) setBookedTimesOnly([]);
+        console.error("Erro ao buscar dados do dia:", err);
+        if (isMounted) {
+          setBookedTimesOnly([]);
+          setPatientList([]);
+        }
       }
     };
 
-    loadBookedTimes();
+    loadDayInfo();
     return () => { isMounted = false };
   }, [selectedDate]);
 
@@ -142,7 +157,7 @@ function DoctorSchedule() {
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-blue-50 p-6 rounded-2xl border border-blue-100">
           <div>
             <h2 className="text-blue-900 font-bold text-lg">Visualizar Ocupação</h2>
-            <p className="text-blue-700 text-sm">Selecione uma data para ver os horários ocupados (em vermelho)</p>
+            <p className="text-blue-700 text-sm">Selecione uma data para ver os horários ocupados</p>
           </div>
           <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="p-3 rounded-xl border border-blue-200 outline-none focus:ring-2 focus:ring-blue-400 font-medium text-gray-700 shadow-sm"/>
         </div>
@@ -156,16 +171,20 @@ function DoctorSchedule() {
               <div key={item._id} className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
                 <div className="flex items-center justify-between mb-4 border-b pb-4">
                   <h3 className="font-bold text-gray-900 capitalize text-lg">
-                    {weekDays[item.dayOfWeek]}
-                    {isSelectedDayOfWeek && <span className="ml-2 text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">Dia Selecionado</span>}
-                  </h3>
+                  {weekDays[item.dayOfWeek]}
+                  {isSelectedDayOfWeek && (
+                    <span className="ml-2 text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                      Dia Selecionado ({selectedDate.split('-').reverse().join('-')})
+                    </span>
+                  )}
+                </h3>
                   <button onClick={() => handleDelete(item.dayOfWeek)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
                   </button>
                 </div>
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2">
                   {generateVisualSlots(item.startTime, item.endTime, item.slotDuration).map((slot) => (
-                    <div key={slot} className={`border py-1.5 rounded text-xs font-bold text-center ${isSelectedDayOfWeek && bookedTimesOnly.includes(slot) ? 'bg-red-600 text-white border-red-700 shadow-sm' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
+                    <div key={slot} className={`border py-1.5 rounded text-xs font-bold text-center ${isSelectedDayOfWeek && bookedTimesOnly.includes(slot) ? 'bg-red-500 text-white border-red-800 shadow-sm' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
                       {slot}
                     </div>
                   ))}
@@ -173,6 +192,24 @@ function DoctorSchedule() {
               </div>
             );
           })}
+        </div>
+        <div className="mt-10">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">Próximas Consultas</h2>
+            <div className="grid gap-4">
+                {patientList.length > 0 ? (
+                    patientList.map((p) => (
+                        <div key={p.id} className="bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
+                            <div>
+                                <p className="text-xs text-gray-500 font-bold uppercase">{p.date} às {p.time}</p>
+                                <p className="text-lg font-bold text-gray-900">{p.patientName}</p>
+                            </div>
+                            <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold">Agendado</span>
+                        </div>
+                    ))
+                ) : (
+                    <p className="text-gray-400 italic">Nenhuma consulta encontrada.</p>
+                )}
+            </div>
         </div>
       </div>
     </section>

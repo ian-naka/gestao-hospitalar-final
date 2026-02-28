@@ -11,4 +11,5 @@ router.delete('/schedule/:dayOfWeek', verifyToken, DoctorController.deleteSchedu
 router.patch('/hospitalization/:patientId', verifyToken, DoctorController.updateHospitalization);
 router.get('/dashboard/summary', verifyToken, checkRole('Doctor'), AuthController.getDashboardSummary);
 router.get('/appointments-day', verifyToken, checkRole('Doctor'), DoctorController.getAppointmentsByDate);
+router.get('/patient-list', verifyToken, checkRole('Doctor'), DoctorController.getPatientList);
 export default router;

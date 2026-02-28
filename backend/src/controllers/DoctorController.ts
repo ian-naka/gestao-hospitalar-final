@@ -174,4 +174,38 @@ export default class DoctorController {
         res.status(500).json({ message: "Erro ao buscar agendamentos do dia." });
     }
 }
+static async getPatientList(req: Request, res: Response): Promise<void> {
+    try {
+        const token = getToken(req);
+        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+
+        //buscamos os appointment do médico 
+        const now = new Date();
+        const appointments = await Appointment.find({ 
+            doctor: decoded.id,
+            status: { $ne: 'Canceled' }, //remove os cancelados da lista
+            date: { $gte: now }
+        })
+        .populate('patient', 'name') //busca o nome no model User
+        .sort({ date: 1 }); //ordena por data e hora
+
+        const patientList = appointments.map((app: any) => {
+            const d = new Date(app.date);
+            return {
+                id: app._id,
+                //pega o nome vindo do populate
+                patientName: app.patient?.name || "Paciente sem nome",
+                //formata a data e a hora
+                date: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+                time: d.getUTCHours().toString().padStart(2, '0') + ":" + 
+                      d.getUTCMinutes().toString().padStart(2, '0'),
+                fullDate: app.date
+            };
+        });
+
+        res.status(200).json(patientList);
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao carregar lista de pacientes." });
+    }
+}
 }
