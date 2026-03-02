@@ -13,12 +13,12 @@ interface Patient {
 
 function DoctorHome() {
   const { authenticated, userRole } = useContext(Context);
-  
   const [hospitalized, setHospitalized] = useState<Patient[]>([]);
   const [doctorInfo, setDoctorInfo] = useState({
     name: 'Médico',
     crm: '',
     specialty: '',
+    image: '',
   });
 
   useEffect(() => {
@@ -29,7 +29,8 @@ function DoctorHome() {
         setDoctorInfo({
           name: response.data.doctor.name,
           crm: response.data.doctor.crm,
-          specialty: response.data.doctor.specialty || 'Clínico Geral' 
+          specialty: response.data.doctor.specialty || 'Clínico Geral',
+          image: response.data.doctor.image || ''
         });
       })
       .catch((err) => console.error("Erro ao carregar dados do médico:", err));
@@ -53,14 +54,26 @@ function DoctorHome() {
 
   return (
     <section className="py-10">
-      {/* header de identificacao */}
       <div className="max-w-5xl mx-auto mb-10 px-4 flex items-center gap-5">
-        <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
-          {doctorInfo.name.charAt(0)}
+        <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-blue-500 flex items-center justify-center bg-gray-100 shadow-sm">
+          {doctorInfo.image ? (
+            <img 
+              src={`${import.meta.env.VITE_API_URL}/uploads/users/${doctorInfo.image}`} 
+              alt={doctorInfo.name} 
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : (
+            <div className="bg-blue-500 w-full h-full flex items-center justify-center text-white text-2xl font-bold">
+              {doctorInfo.name.charAt(0)}
+            </div>
+          )}
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Dr(a). {doctorInfo.name}</h1>
-          <p className="text-gray-600">CRM: {doctorInfo.crm} | {doctorInfo.specialty}</p>
+          <p className="text-gray-600 font-medium">CRM: {doctorInfo.crm} | {doctorInfo.specialty}</p>
         </div>
       </div>
 

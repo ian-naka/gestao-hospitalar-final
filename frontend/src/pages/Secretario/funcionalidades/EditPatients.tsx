@@ -21,11 +21,10 @@ function EditPatient() {
   });
 
   const [originalUser, setOriginalUser] = useState<typeof user | null>(null);
-  const { id } = useParams(); // Pega o ID do usuário da URL
+  const { id } = useParams(); 
   const { setFlashMessage } = useFlashMessage();
   const navigate = useNavigate();
 
-  // Busca os dados assim que a tela abre
   useEffect(() => {
     async function fetchUser() {
       try {

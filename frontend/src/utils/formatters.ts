@@ -1,7 +1,6 @@
 //limpa o texto, permitindo apenas letras e espaços
 export function sanitizeSearchInput(value: string, maxLength: number = 125) {
-  const sanitized = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚâêîôûÂÊÎÔÛãõÃÕçÇ\s]/g, '');
-  
+  const sanitized = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚâêîôûÂÊÎÔÛãõÃÕçÇ\s,]/g, '');
   return sanitized.slice(0, maxLength);
 }
 

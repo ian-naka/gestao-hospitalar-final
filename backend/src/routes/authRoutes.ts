@@ -6,5 +6,5 @@ const router = Router()
 
 router.post('/login', authController.login);
 router.get('/checkuser', authController.checkUser)
-router.patch('/edit', verifyToken, imageUpload('users').single('image'), authController.editUser);
+router.patch('/edit-profile', verifyToken, imageUpload('users').single('image'), authController.editProfile );
 export default router;

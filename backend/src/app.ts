@@ -20,7 +20,12 @@ import { Appointment } from './models/Appointment';
 const app: Application = express();
 
 // middlewares
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+
 app.use(cors({
     credentials: true, 
     origin: 'http://localhost:5117' 

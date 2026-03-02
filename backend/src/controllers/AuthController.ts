@@ -101,57 +101,73 @@ static async login(req: Request, res: Response): Promise<void> {
         res.status(200).send(currentUser);
     }
 
-    static async editUser(req: Request, res: Response): Promise<void> {
-        try {
-            const { phone, password, confirmpassword, name, email } = req.body;
+    static async editProfile(req: Request, res: Response): Promise<void> {
+    try {
+        const token = getToken(req);
+        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+        const id = decoded.id;
 
-            let image = '';
-            if (req.file) {
-                image = req.file.filename;
-            }
+        const { email, phone, password, specialties } = req.body;
+        const user = await User.findById(id);
 
-            const token = getToken(req);
-            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
-            const userId = decoded.id;
-
-            const user = await User.findById(userId);
-
-            if (!user) {
-                res.status(422).json({ message: 'Usuário não encontrado!' });
-                return;
-            }
-
-            if (name || email) {
-                res.status(422).json({ 
-                    message: "Por segurança, Nome e E-mail só podem ser alterados presencialmente na secretaria." 
-                });
-                return;
-            }
-            if (phone) user.phone = phone;
-
-            if (image) {
-                user.image = image; 
-            }
-
-            if (password) {
-                if (password !== confirmpassword) {
-                    res.status(422).json({ message: 'As senhas não conferem!' });
-                    return;
-                } else if (password === confirmpassword && password != null) {
-                    const salt = await bcrypt.genSalt(12);
-                    const passwordHash = await bcrypt.hash(password, salt);
-                    user.passwordHash = passwordHash;
-                }
-            }
-
-            await user.save();
-
-            res.status(200).json({ message: 'Dados de contato / segurança atualizados com sucesso!' });
-
-        } catch (error) {
-            res.status(500).json({ message: 'Erro ao atualizar usuário.' });
+        if (!user) {
+            res.status(404).json({ message: 'Usuário não encontrado.' });
+            return;
         }
+
+        if (!email || email.trim() === "") {
+            res.status(422).json({ message: 'O e-mail é obrigatório!' });
+            return;
+        }
+
+        if (!phone || phone.trim() === "") {
+            res.status(422).json({ message: 'O telefone é obrigatório!' });
+            return;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            res.status(422).json({ message: 'Por favor, insira um e-mail válido.' });
+            return;
+        }
+
+        const userExists = await User.findOne({ email: email });
+        if (user.email !== email && userExists) {
+            res.status(422).json({ message: 'Este e-mail já está sendo utilizado por outra conta.' });
+            return;
+        }
+
+
+        if (req.file) {
+            user.image = req.file.filename;
+        }
+
+        user.email = email;
+        user.phone = phone;
+
+        if (specialties) {
+            (user as any).specialties = Array.isArray(specialties) 
+                ? specialties 
+                : specialties.split(',').map((s: string) => s.trim());
+        }
+
+        if (password) {
+            if (password.length < 6) {
+                res.status(422).json({ message: 'A senha deve ter no mínimo 6 caracteres.' });
+                return;
+            }
+            const salt = await bcrypt.genSalt(12);
+            user.passwordHash = await bcrypt.hash(password, salt);
+        }
+
+        await user.save();
+        res.status(200).json({ message: 'Perfil atualizado com sucesso!', user });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Erro interno ao atualizar perfil.' });
     }
+}
 
     static async getDashboardSummary(req: Request, res: Response): Promise<void> {
     try {
@@ -202,7 +218,7 @@ static async login(req: Request, res: Response): Promise<void> {
         }
     }
     res.status(200).json({
-        doctor: { name: doctorData.name, crm: doctorData.crm },
+        doctor: { name: doctorData.name, crm: doctorData.crm, image: doctorData.image },
         //lista para o card de gestao de internacao
         hospitalizedPatients: hospitalized.map(p => ({
             _id: p._id,
