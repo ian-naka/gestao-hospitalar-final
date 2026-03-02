@@ -22,6 +22,7 @@ import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
 //doutor
 import DoctorSchedule from './pages/Doctors/funcionalidades/DoctorSchedule';
 import DoctorDocuments from './pages/Doctors/funcionalidades/DoctorDocuments';
+import DoctorProntuario from './pages/Doctors/funcionalidades/DoctorProntuario';
 
 import { UserProvider } from './context/UserContext';
 
@@ -91,6 +92,11 @@ function App() {
               <Route path="/medico/documentos" element={
                 <PrivateRoute role="Doctor">
                   <DoctorDocuments/>
+                </PrivateRoute>
+              } />
+              <Route path="/medico/prontuario" element={
+                <PrivateRoute role="Doctor">
+                  <DoctorProntuario/>
                 </PrivateRoute>
               } />
             </Routes>

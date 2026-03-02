@@ -186,7 +186,7 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
             status: { $ne: 'Canceled' }, //remove os cancelados da lista
             date: { $gte: now }
         })
-        .populate('patient', 'name') //busca o nome no model User
+        .populate('patient', 'name _id') //busca o nome no model User
         .sort({ date: 1 }); //ordena por data e hora
 
         const patientList = appointments.map((app: any) => {
@@ -194,6 +194,7 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
             return {
                 id: app._id,
                 //pega o nome vindo do populate
+                patientId: app.patient?._id || "",
                 patientName: app.patient?.name || "Paciente sem nome",
                 //formata a data e a hora
                 date: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),

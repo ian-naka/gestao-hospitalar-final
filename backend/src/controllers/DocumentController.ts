@@ -144,4 +144,26 @@ export default class DocumentController {
             res.status(500).json({ message: "Erro ao gerar PDF." });
         }
     }
+    static async getDocumentsByPatient(req: Request, res: Response): Promise<void> {
+    try {
+        const { patientId } = req.params;
+
+        if (!patientId || patientId === 'undefined') {
+             res.status(422).json({ message: "ID do paciente é inválido." });
+             return;
+        }
+        
+        const token = getToken(req);
+        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+
+        const documents = await MedicalDocument.find({
+            patient: patientId,
+            doctor: decoded.id //garante que o médico so veja o que ele mesmo emitiu
+        }).sort({ createdAt: -1 });
+
+        res.status(200).json(documents);
+    } catch (error) {
+        res.status(500).json({ message: "Erro ao buscar documentos." });
+    }
+}
 }

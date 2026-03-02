@@ -170,7 +170,7 @@ function DoctorDocuments() {
               <label className="block text-sm font-medium text-gray-600 mb-1">Título / Assunto</label>
               <input 
                 type="text" 
-                placeholder="Digiteo o título do documento..." 
+                placeholder="Digite o título do documento..." 
                 value={title}
                 onChange={(e) => setTitle(sanitizeMedicalText(e.target.value, 100))}
                 maxLength={100}

@@ -86,13 +86,6 @@ function DoctorHome() {
           colorClass="border-blue-500 text-blue-500"
           icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18V6a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 6v1.5m-18 0h18" /></svg>}
         />
-        <ActionCard 
-          to="/medico/internacao"
-          title="Internação"
-          description="Gestão de leitos"
-          colorClass="border-blue-500 text-blue-500"
-          icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25V18a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18V8.25m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v2.25m18 0h-18" /></svg>}
-        />
       </div>
       <div className="max-w-5xl mx-auto px-4">
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
