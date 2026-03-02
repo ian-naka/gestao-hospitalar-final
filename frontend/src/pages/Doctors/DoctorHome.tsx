@@ -64,7 +64,7 @@ function DoctorHome() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto mb-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 px-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
         <ActionCard 
           to="/medico/agenda"
           title="Agenda"
@@ -87,36 +87,46 @@ function DoctorHome() {
           icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18V6a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 6v1.5m-18 0h18" /></svg>}
         />
       </div>
-      <div className="max-w-5xl mx-auto px-4">
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-800">Gestão de Pacientes Internados</h2>
+     <div className="bg-white rounded-3xl border border-gray-100 shadow-xl overflow-hidden mb-10">
+  <div className="p-6 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+    <div>
+      <h2 className="text-xl font-bold text-gray-800">Gestão de Pacientes Internados</h2>
+      <p className="text-sm text-gray-500">Controle de leitos e permissões de visita</p>
+    </div>
+    <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">
+      {hospitalized.length} Pacientes
+    </span>
+  </div>
+  
+  <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+    {hospitalized.map((patient) => (
+      <div key={patient._id} className="flex items-center justify-between p-5 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 font-bold">
+            {patient.name.charAt(0)}
           </div>
-          <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-            {hospitalized.map((patient) => (
-              <div key={patient._id} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100">
-                <div>
-                  <p className="font-bold text-gray-900">{patient.name}</p>
-                  <p className="text-sm text-gray-500">Quarto: {patient.room}</p>
-                </div>
-                <button 
-                  onClick={() => toggleVisit(patient._id, patient.allowVisits)}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
-                    patient.allowVisits 
-                    ? 'bg-green-100 text-green-700 border border-green-200' 
-                    : 'bg-red-100 text-red-700 border border-red-200'
-                  }`}
-                >
-                  {patient.allowVisits ? 'Visita Liberada' : 'Visita Bloqueada'}
-                </button>
-              </div>
-            ))}
-            {hospitalized.length === 0 && (
-              <p className="text-gray-400 text-sm col-span-2 text-center py-4">Nenhum paciente sob internação no momento.</p>
-            )}
+          <div>
+            <p className="font-bold text-gray-900">{patient.name}</p>
+            <p className="text-xs text-gray-500 font-medium">Leito: <span className="text-blue-600">{patient.room}</span></p>
           </div>
         </div>
+        <button 
+          onClick={() => toggleVisit(patient._id, patient.allowVisits)}
+          className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm ${
+            patient.allowVisits 
+            ? 'bg-green-100 text-green-700 hover:bg-green-200' 
+            : 'bg-red-300 text-red-900 hover:bg-red-400'
+          }`}
+        >
+          {patient.allowVisits ? 'Visita Liberada' : 'Visita Bloqueada'}
+        </button>
       </div>
+    ))}
+    {hospitalized.length === 0 && (
+      <p className="text-gray-400 text-sm col-span-2 text-center py-10 italic">Nenhum paciente internado sob seus cuidados.</p>
+    )}
+  </div>
+</div>
     </section>
   );
 }

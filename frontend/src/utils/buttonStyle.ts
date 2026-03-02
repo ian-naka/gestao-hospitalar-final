@@ -1,0 +1,19 @@
+export const baseButtonStyle = `
+    bg-[#095bb0] 
+    hover:bg-[#063f7a] 
+    active:scale-[0.98]
+    text-white 
+    font-semibold 
+    transition-all 
+    duration-300 
+    cursor-pointer 
+    flex 
+    justify-center 
+    items-center
+    focus:outline-none
+    focus:ring-2
+    focus:ring-[#095bb0]
+    focus:ring-offset-2
+    shadow-md
+    hover:shadow-lg
+  `;
