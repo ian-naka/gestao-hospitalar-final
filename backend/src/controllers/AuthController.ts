@@ -1,11 +1,12 @@
 import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
+import fs from 'fs';
+import path from 'path';
 import { User, Patient, Doctor, Secretary, userDoctor } from '../models/User'
 import { Visit } from '../models/Visit';
 import { Appointment } from '../models/Appointment';
 import { z, ZodError } from 'zod';
 import jwt from 'jsonwebtoken';
-
 import createUserToken from '../helpers/create-user-token';
 import getToken from '../helpers/get-token';
 
@@ -114,6 +115,16 @@ static async login(req: Request, res: Response): Promise<void> {
             res.status(404).json({ message: 'Usuário não encontrado.' });
             return;
         }
+        if (req.file) {
+            if (user.image) {
+                const rootDir = process.cwd(); 
+                const oldImagePath = path.join(rootDir, 'uploads/users', user.image);
+                if (fs.existsSync(oldImagePath)) {
+                    fs.unlinkSync(oldImagePath); 
+                }
+            }
+            user.image = req.file.filename;
+        }
 
         if (!email || email.trim() === "") {
             res.status(422).json({ message: 'O e-mail é obrigatório!' });
@@ -161,7 +172,11 @@ static async login(req: Request, res: Response): Promise<void> {
         }
 
         await user.save();
-        res.status(200).json({ message: 'Perfil atualizado com sucesso!', user });
+        const updatedUser = await user.save();
+        res.status(200).json({ 
+            message: 'Perfil atualizado com sucesso!', 
+            user: updatedUser 
+        });
 
     } catch (error) {
         console.error(error);

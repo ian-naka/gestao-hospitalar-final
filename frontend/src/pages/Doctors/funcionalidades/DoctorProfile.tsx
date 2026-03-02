@@ -122,12 +122,19 @@ function DoctorProfile() {
     const response = await api.patch('/auth/edit-profile', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
+    const updatedImage = response.data.user.image;
 
     setFlashMessage(response.data.message, 'success');
 
-    setOriginalUser({ ...user, password: '', confirmpassword: '' });
-    
-    setUser(prev => ({ ...prev, password: '', confirmpassword: '' }));
+    const updatedUser = { 
+      ...user, 
+      image: updatedImage,
+      password: '', 
+      confirmpassword: '' 
+    };
+    setUser(updatedUser);
+    setOriginalUser(updatedUser);
+    setPreview(null);
 
   } catch (err: unknown) {
     const error = err as AxiosError<{ message: string }>;
