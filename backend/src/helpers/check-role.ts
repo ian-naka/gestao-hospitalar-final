@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 
-export const checkRole = (role: 'Secretary' | 'Doctor' | 'Patient') => {
+export const checkRole = (roles: Array<'Secretary' | 'Doctor' | 'Patient'>) => {
     return (req: Request, res: Response, next: NextFunction) => {
         const user = (req as any).user;
 
@@ -9,7 +9,7 @@ export const checkRole = (role: 'Secretary' | 'Doctor' | 'Patient') => {
             return;
         }
 
-        if (user.role !== role) {
+        if (!roles.includes(user.role)) {
             res.status(403).json({ 
                 message: `Sem acesso.` 
             });

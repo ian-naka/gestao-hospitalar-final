@@ -54,7 +54,7 @@ const limiter = rateLimit({
 app.use('/auth', authRoutes)
 app.use('/secretary', secretaryRoutes)
 app.use('/doctor', doctorRoutes)
-app.use('/appointments', patientRoutes)
+app.use('/patient', patientRoutes)
 app.use('/documents', documentRoutes)
 app.use('/images', imageRoutes);
 

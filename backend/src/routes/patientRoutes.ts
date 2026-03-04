@@ -1,13 +1,16 @@
 import { Router } from 'express';
 import PacientController from '../controllers/PatientController';
 import checkToken from '../helpers/verify-token';
-
+import { checkRole } from '../helpers/check-role';
+import { Secretary } from '../models/User';
 const router = Router();
 
-router.get('/availability/:doctorId', checkToken, PacientController.getAvailableSlots);
-router.post('/schedule', checkToken, PacientController.scheduleAppointment);
-router.get('/my-appointments', checkToken, PacientController.getMyAppointments);
-router.delete('/:id', checkToken, PacientController.cancelAppointment); 
-router.patch('/complete/:id', checkToken, PacientController.completeAppointment);
-router.get('/patient-history/:patientId', checkToken, PacientController.getPatientHistory);
+router.get('/availability/:doctorId', checkToken, checkRole(['Patient', 'Secretary']), PacientController.getAvailableSlots);
+router.post('/schedule', checkToken, checkRole(['Patient', 'Secretary']), PacientController.scheduleAppointment);
+
+router.get('/my-appointments', checkToken, checkRole(['Patient', 'Doctor']), PacientController.getMyAppointments);
+router.get('/patient-history/:patientId', checkToken, checkRole(['Patient', 'Doctor']), PacientController.getPatientHistory);
+router.patch('/cancel/:id', checkToken, checkRole(['Patient', 'Doctor']), PacientController.cancelAppointment); 
+
+router.patch('/complete/:id', checkToken, checkRole(['Doctor']), PacientController.completeAppointment);
 export default router;
