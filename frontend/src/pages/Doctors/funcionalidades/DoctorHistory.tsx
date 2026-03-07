@@ -127,7 +127,7 @@ function DoctorHistory() {
         
         <div className="flex justify-end mb-2 pr-6"> 
           <Link 
-            to="/doctor/emissao-documento" 
+            to="/medico/documentos" 
             className="text-[#095bb0] hover:underline font-bold text-sm flex items-center gap-1"
           >
             + Emitir Novo Documento

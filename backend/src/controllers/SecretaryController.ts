@@ -819,4 +819,57 @@ export default class SecretaryController {
             res.status(500).json({ message: "Erro ao buscar histórico." });
         }
     }
+
+    // Listar documentos pendentes de aprovação
+    static async getPendingDocuments(req: Request, res: Response): Promise<void> {
+        try {
+            const { MedicalDocument } = require('../models/MedicalDocument');
+            const pendingDocs = await MedicalDocument.find({ status: 'Pending' })
+                .populate('doctor', 'name crm')
+                .populate('patient', 'name')
+                .sort({ createdAt: 1 });
+            
+            res.status(200).json({ pendingDocs });
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao buscar documentos pendentes." });
+        }
+    }
+
+    // Aprovar ou Rejeitar documento
+    static async updateDocumentStatus(req: Request, res: Response): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { action } = req.body; // 'Approve' or 'Reject'
+
+            if (!['Approve', 'Reject'].includes(action)) {
+                res.status(422).json({ message: "Ação inválida." });
+                return;
+            }
+
+            const { MedicalDocument } = require('../models/MedicalDocument');
+            const document = await MedicalDocument.findById(id);
+
+            if (!document) {
+                res.status(404).json({ message: "Documento não encontrado." });
+                return;
+            }
+
+            if (document.status !== 'Pending') {
+                res.status(422).json({ message: "Este documento já foi processado." });
+                return;
+            }
+
+            document.status = action === 'Approve' ? 'Approved' : 'Rejected';
+            await document.save();
+
+            res.status(200).json({ 
+                message: action === 'Approve' ? "Documento aprovado com sucesso!" : "Documento rejeitado.",
+                document
+            });
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao atualizar status do documento." });
+        }
+    }
 }

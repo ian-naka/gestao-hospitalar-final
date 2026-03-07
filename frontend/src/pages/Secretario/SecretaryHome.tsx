@@ -4,6 +4,7 @@ import ActionCard from '../../components/dashboard/ActionCard';
 import StatCard from '../../components/dashboard/StatCard';
 import { Link } from 'react-router-dom';
 import api from '../../utils/api';
+import useFlashMessage from '../../hooks/useFlashMessage';
 
 function Home() {
   const { authenticated } = useContext(Context);
@@ -14,6 +15,8 @@ function Home() {
     visits: 0,
     userName: 'Colaborador' 
   });
+  const [pendingDocs, setPendingDocs] = useState<any[]>([]);
+  const { setFlashMessage } = useFlashMessage();
 
   useEffect(() => {
     api.get('/secretary/dashboard/summary')
@@ -25,7 +28,31 @@ function Home() {
         const storedName = localStorage.getItem('userName');
         if(storedName) setDashboardData(prev => ({...prev, userName: storedName}));
       });
+
+    api.get('/secretary/documents/pending')
+      .then((response) => setPendingDocs(response.data.pendingDocs))
+      .catch((err) => console.error("Erro ao carregar documentos pendentes:", err));
   }, []);
+
+  const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
+
+  const handleDocumentAction = async (id: string, action: 'Approve' | 'Reject') => {
+    if (action === 'Reject') {
+      if (confirmRejectId !== id) {
+        setConfirmRejectId(id);
+        return;
+      }
+    }
+
+    try {
+      const response = await api.patch(`/secretary/documents/${id}/status`, { action });
+      setFlashMessage(response.data.message, "success");
+      setPendingDocs(prev => prev.filter(doc => doc._id !== id));
+      if (action === 'Reject') setConfirmRejectId(null);
+    } catch (error: any) {
+      setFlashMessage(error.response?.data?.message || "Erro ao processar documento", "error");
+    }
+  };
 
   if (!authenticated) return null;
 
@@ -44,6 +71,57 @@ function Home() {
             </p>
     </div>
   </div>
+
+      {pendingDocs.length > 0 && (
+        <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm">
+            <div className="flex items-start">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-blue-500 mr-3 mt-0.5">
+                <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM11.25 15a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-1.5 0V15Zm.75-7.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" />
+              </svg>
+              <div className="flex-1">
+                <h3 className="text-blue-800 font-bold text-lg">Aprovações Pendentes</h3>
+                <p className="text-blue-700 text-sm mt-1 mb-3">
+                  Existem documentos aguardando autorização para emissão.
+                </p>
+                <div className="space-y-3">
+                  {pendingDocs.map(doc => (
+                    <div key={doc._id} className="bg-white p-3 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center text-sm text-gray-800 border border-blue-200 shadow-sm gap-3">
+                      <span>
+                        O <strong>Dr(a). {doc.doctor.name}</strong> solicitou a emissão de um(a) <strong>{doc.type === 'Prescription' ? 'Receita' : 'Atestado'}</strong> para o paciente <strong>{doc.patient.name}</strong>. Autoriza?
+                      </span>
+                      <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+                        <button 
+                          onClick={() => handleDocumentAction(doc._id, 'Approve')}
+                          className="flex-1 sm:flex-none px-4 py-1.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition-colors text-xs"
+                        >
+                          Sim
+                        </button>
+                        {confirmRejectId === doc._id ? (
+                          <button 
+                            onClick={() => handleDocumentAction(doc._id, 'Reject')}
+                            className="flex-1 sm:flex-none px-4 py-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded font-bold hover:bg-blue-100 transition-colors text-xs"
+                          >
+                            Confirmar
+                          </button>
+                        ) : (
+                          <button 
+                            onClick={() => handleDocumentAction(doc._id, 'Reject')}
+                            className="flex-1 sm:flex-none px-4 py-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded font-bold hover:bg-blue-100 transition-colors text-xs"
+                          >
+                            Não
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto mb-12 flex flex-col md:flex-row gap-6 items-center">
         
         <div className="w-full md:w-1/2">

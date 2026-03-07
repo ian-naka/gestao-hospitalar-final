@@ -29,16 +29,9 @@ export default class DocumentController {
                 res.status(403).json({ message: "Apenas médicos podem emitir documentos." });
                 return;
             }
-            const isHospitalized = await Patient.findOne({
-                _id: patientId,
-                doctor: decoded.id,
-                isHospitalized: true
-            });
-
-            const startOfToday = new Date();
-            startOfToday.setHours(0, 0, 0, 0);
-            const endOfToday = new Date();
-            endOfToday.setHours(23, 59, 59, 999);
+            const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+            const startOfToday = new Date(`${todayStr}T00:00:00.000Z`);
+            const endOfToday = new Date(`${todayStr}T23:59:59.999Z`);
 
             //verifica se o paciente tem uma consulta marcada hoje com o medico
             const todayAppointment = await Appointment.findOne({
@@ -49,9 +42,9 @@ export default class DocumentController {
             });
 
             //bloqueia emissao de documento para paciente com consulta marcada outro dia
-            if (!isHospitalized && !todayAppointment) {
+            if (!todayAppointment) {
                 res.status(403).json({ 
-                    message: "Emissão indisponível." 
+                    message: "Você só pode emitir documentos para pacientes que possuem consultas no dia de hoje." 
                 });
                 return;
             }
@@ -70,7 +63,7 @@ export default class DocumentController {
                 todayAppointment.notes = `Documento emitido: ${cleanTitle}`;
                 await todayAppointment.save();
             }
-        res.status(201).json({ message: "Documento emitido e consulta finalizada!", docId: newDoc._id });
+        res.status(201).json({ message: "Documento solicitado e enviado para aprovação da secretaria!", docId: newDoc._id });
 
     } catch (error) {
         res.status(500).json({ message: "Erro ao criar documento." });
@@ -118,6 +111,11 @@ export default class DocumentController {
 
             if (decoded.id !== docDoctor._id.toString() && decoded.id !== docPatient._id.toString()) {
                 res.status(403).json({ message: "Acesso negado a este documento." });
+                return;
+            }
+
+            if ((document as any).status !== 'Approved') {
+                res.status(403).json({ message: "Este documento ainda não foi aprovado ou emitido completamente." });
                 return;
             }
 

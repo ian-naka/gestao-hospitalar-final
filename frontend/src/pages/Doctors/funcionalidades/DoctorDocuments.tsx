@@ -18,6 +18,7 @@ interface DocumentItem {
   title: string;
   type: 'Prescription' | 'Certificate';
   createdAt: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
   patient: { name: string };
 }
 
@@ -49,9 +50,8 @@ function DoctorDocuments() {
         api.get('/documents/my-docs')
       ]);
       
-      //criamos uma lista bruta com todos os registros vindos do backend
+      // criamos uma lista bruta com todos os registros vindos do backend restritos à agenda do dia
       const rawPatients = [
-        ...(summaryRes.data.hospitalizedPatients || []),
         ...(summaryRes.data.dailySchedule || [])
       ];
       
@@ -88,6 +88,11 @@ function DoctorDocuments() {
     
     if (!selectedPatient) {
       setFlashMessage("Selecione um paciente", "error");
+      return;
+    }
+
+    if (!title.trim() || !content.trim()) {
+      setFlashMessage("O título e o conteúdo do documento são obrigatórios.", "error");
       return;
     }
 
@@ -209,6 +214,7 @@ function DoctorDocuments() {
                 <th className="px-6 py-4 font-medium">Data</th>
                 <th className="px-6 py-4 font-medium">Paciente</th>
                 <th className="px-6 py-4 font-medium">Tipo</th>
+                <th className="px-6 py-4 font-medium">Status</th>
                 <th className="px-6 py-4 text-center font-medium">Ações</th>
               </tr>
             </thead>
@@ -220,13 +226,20 @@ function DoctorDocuments() {
                   <td className="px-6 py-4 text-sm">
                     {doc.type === 'Prescription' ? 'Receita' : 'Atestado'}
                   </td>
+                  <td className="px-6 py-4 text-sm font-medium">
+                    {doc.status === 'Approved' ? <span className="text-green-600">Aprovado</span> : doc.status === 'Rejected' ? <span className="text-red-600">Negado</span> : <span className="text-yellow-600">Pendente</span>}
+                  </td>
                   <td className="px-6 py-4 text-center">
-                    <button 
-                      onClick={() => handleDownload(doc._id, doc.title)}
-                      className="text-blue-600 hover:text-blue-800 text-sm font-bold transition-colors"
-                    >
-                      Baixar PDF
-                    </button>
+                    {doc.status === 'Approved' ? (
+                      <button 
+                        onClick={() => handleDownload(doc._id, doc.title)}
+                        className="text-blue-600 hover:text-blue-800 text-sm font-bold transition-colors"
+                      >
+                        Baixar PDF
+                      </button>
+                    ) : (
+                      <span className="text-gray-400 text-sm font-medium italic">Indisponível</span>
+                    )}
                   </td>
                 </tr>
               ))}

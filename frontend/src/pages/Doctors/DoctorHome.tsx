@@ -14,6 +14,8 @@ interface Patient {
 function DoctorHome() {
   const { authenticated, userRole } = useContext(Context);
   const [hospitalized, setHospitalized] = useState<Patient[]>([]);
+  const [pendingDocs, setPendingDocs] = useState<any[]>([]);
+  const [approvedDocs, setApprovedDocs] = useState<any[]>([]);
   const [doctorInfo, setDoctorInfo] = useState({
     name: 'Médico',
     crm: '',
@@ -34,6 +36,19 @@ function DoctorHome() {
         });
       })
       .catch((err) => console.error("Erro ao carregar dados do médico:", err));
+
+    api.get('/documents/my-docs')
+      .then((response) => {
+        const docs = response.data.docs || [];
+        const pending = docs.filter((d: any) => d.status === 'Pending');
+        
+        const dismissedApproved = JSON.parse(localStorage.getItem('dismissedApprovedDocs') || '[]');
+        const approved = docs.filter((d: any) => d.status === 'Approved' && !dismissedApproved.includes(d._id));
+        
+        setPendingDocs(pending);
+        setApprovedDocs(approved);
+      })
+      .catch((err) => console.error("Erro ao carregar documentos do médico:", err));
   }, []);
 
   const toggleVisit = async (patientId: string, currentStatus: boolean) => {
@@ -48,6 +63,12 @@ function DoctorHome() {
     } catch (err) {
       console.error("Erro ao atualizar status de visita:", err);
     }
+  };
+
+  const dismissApprovedAlert = (id: string) => {
+    setApprovedDocs(prev => prev.filter(doc => doc._id !== id));
+    const dismissed = JSON.parse(localStorage.getItem('dismissedApprovedDocs') || '[]');
+    localStorage.setItem('dismissedApprovedDocs', JSON.stringify([...dismissed, id]));
   };
 
   if (!authenticated || userRole !== 'Doctor') return null;
@@ -76,6 +97,59 @@ function DoctorHome() {
           <p className="text-gray-600 font-medium">CRM: {doctorInfo.crm} | {doctorInfo.specialty}</p>
         </div>
       </div>
+
+      {pendingDocs.length > 0 ? (
+        <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm">
+            <div className="flex items-start">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-blue-500 mr-3 mt-0.5">
+                <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM11.25 15a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-1.5 0V15Zm.75-7.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" />
+              </svg>
+              <div className="flex-1">
+                <h3 className="text-blue-800 font-bold text-lg">Aviso Importante</h3>
+                <p className="text-blue-700 text-sm mt-1">
+                  A solicitação de emissão de documento(s) está <span className="font-bold underline">pendente na secretaria</span>.
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {pendingDocs.map(doc => (
+                    <li key={doc._id} className="bg-blue-100/50 p-3 rounded flex justify-between items-center text-sm text-blue-800 border border-blue-200">
+                      <span>Documento para <strong>{doc.patient.name}</strong> ({doc.type === 'Prescription' ? 'Receita' : 'Atestado'}).</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : approvedDocs.length > 0 ? (
+        <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm">
+            <div className="flex items-start">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-blue-500 mr-3 mt-0.5"><path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 11.22a.75.75 0 0 0-1.06 1.06l1.5 1.5a.75.75 0 0 0 1.16-.062l4.48-6.275Z" clipRule="evenodd" /></svg>
+              <div className="flex-1">
+                <h3 className="text-blue-800 font-bold text-lg">Sucesso</h3>
+                <p className="text-blue-700 text-sm mt-1">
+                  A emissão de documento(s) <span className="font-bold underline">foi aceita e concluída</span>.
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {approvedDocs.map(doc => (
+                    <li key={doc._id} className="bg-blue-100/50 p-3 rounded flex justify-between items-center text-sm text-blue-800 border border-blue-200">
+                      <span>Documento para <strong>{doc.patient.name}</strong> ({doc.type === 'Prescription' ? 'Receita' : 'Atestado'}).</span>
+                      <button 
+                        onClick={() => dismissApprovedAlert(doc._id)}
+                        className="ml-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-blue-200 text-blue-500 hover:text-blue-800 transition-colors font-bold"
+                        title="Remover aviso"
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
         <ActionCard 

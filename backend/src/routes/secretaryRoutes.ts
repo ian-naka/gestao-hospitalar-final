@@ -21,5 +21,7 @@ router.patch('/edit-user/:id', verifyToken, checkRole(['Secretary']), SecretaryC
 router.get('/availability/:doctorId', verifyToken, checkRole(['Secretary']), SecretaryController.getDoctorAvailability);
 router.post('/schedule', verifyToken, checkRole(['Secretary']), SecretaryController.scheduleAppointment);
 router.get('/patient-history/:patientId', verifyToken, checkRole(['Secretary']), SecretaryController.getPatientHistory);
+router.get('/documents/pending', verifyToken, checkRole(['Secretary']), SecretaryController.getPendingDocuments);
+router.patch('/documents/:id/status', verifyToken, checkRole(['Secretary']), SecretaryController.updateDocumentStatus);
 
 export default router;

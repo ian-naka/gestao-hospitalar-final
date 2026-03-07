@@ -239,11 +239,13 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
         const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
 
         //buscamos os appointment do médico 
-        const now = new Date();
+        const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+        const startOfToday = new Date(`${todayStr}T00:00:00.000Z`);
+
         const appointments = await Appointment.find({ 
             doctor: decoded.id,
             status: 'Scheduled', 
-            date: { $gte: now }
+            date: { $gte: startOfToday }
         })
         .populate('patient', 'name _id') //busca o nome no model User
         .sort({ date: 1 }); //ordena por data e hora

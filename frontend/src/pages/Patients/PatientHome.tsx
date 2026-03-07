@@ -44,21 +44,27 @@ function PatientHome() {
 
     api.get('/patient/my-appointments')
       .then((response) => {
-        const now = new Date();
+        const today = new Date();
+        const tzOffset = today.getTimezoneOffset() * 60000;
+        const localTodayStr = (new Date(Date.now() - tzOffset)).toISOString().split('T')[0];
         
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0);
         const dismissedAlerts = JSON.parse(localStorage.getItem('dismissedAlerts') || '[]');
+        
         const scheduled = response.data.appointments.filter(
-          (app: Appointment) => app.status === 'Scheduled' && new Date(app.date) >= startOfToday
+          (app: Appointment) => {
+            const appDateStr = app.date.split('T')[0];
+            return app.status === 'Scheduled' && appDateStr >= localTodayStr;
+          }
         );
         
         const canceled = response.data.appointments.filter(
-          (app: Appointment) => 
-            app.status === 'Canceled' && 
-            app.canceledBy !== 'Patient' &&     
-            new Date(app.date) >= now &&       
-            !dismissedAlerts.includes(app._id)  
+          (app: Appointment) => {
+            const appDateStr = app.date.split('T')[0];
+            return app.status === 'Canceled' && 
+                   app.canceledBy !== 'Patient' &&     
+                   appDateStr >= localTodayStr &&       
+                   !dismissedAlerts.includes(app._id);
+          }
         );
 
         setAppointments(scheduled);
@@ -95,25 +101,27 @@ function PatientHome() {
       
       {canceledAlerts.length > 0 && (
         <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm">
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm">
             <div className="flex items-start">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-red-500 mr-3 mt-0.5"><path fillRule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" /></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-blue-500 mr-3 mt-0.5">
+                <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM11.25 15a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-1.5 0V15Zm.75-7.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" />
+              </svg>
               <div className="flex-1">
-                <h3 className="text-red-800 font-bold text-lg">Aviso Importante</h3>
-                <p className="text-red-700 text-sm mt-1">
+                <h3 className="text-blue-800 font-bold text-lg">Aviso Importante</h3>
+                <p className="text-blue-700 text-sm mt-1">
                   Você possui agendamentos que foram <span className="font-bold underline">cancelados pelo médico ou pela clínica</span>.
                 </p>
                 <ul className="mt-3 space-y-2">
                   {canceledAlerts.map(alert => {
                     const alertDate = new Date(alert.date);
                     return (
-                      <li key={alert._id} className="bg-red-100/50 p-3 rounded flex justify-between items-center text-sm text-red-800 border border-red-200">
+                      <li key={alert._id} className="bg-blue-100/50 p-3 rounded flex justify-between items-center text-sm text-blue-800 border border-blue-200">
                         <span>
                           Sua consulta com <strong>Dr(a). {alert.doctor.name}</strong>, agendada para o dia <strong>{alertDate.toLocaleDateString('pt-BR')} às {String(alertDate.getUTCHours()).padStart(2, '0')}:{String(alertDate.getUTCMinutes()).padStart(2, '0')}</strong>, foi cancelada.
                         </span>
                         <button 
                           onClick={() => dismissAlert(alert._id)}
-                          className="ml-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-200 text-red-500 hover:text-red-800 transition-colors font-bold"
+                          className="ml-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-blue-200 text-blue-500 hover:text-blue-800 transition-colors font-bold"
                           title="Remover aviso"
                         >
                           ✕

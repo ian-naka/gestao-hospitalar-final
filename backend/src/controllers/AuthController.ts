@@ -212,10 +212,9 @@ static async login(req: Request, res: Response): Promise<void> {
     }).select('name roomNumber receiveVisitors');
 
     //agenda de hoje (para o card de atendimentos)
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
+    const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+    const startOfToday = new Date(`${todayStr}T00:00:00.000Z`);
+    const endOfToday = new Date(`${todayStr}T23:59:59.999Z`);
 
     const appointments = await Appointment.find({
         doctor: userId,

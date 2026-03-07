@@ -25,9 +25,10 @@ function PatientDocuments() {
         const response = await api.get('/documents/my-docs');
         const docsData = response.data.docs || response.data;
         
-        //ordena por data mais recente
+        //ordena por data mais recente e filtra os não aprovados
         if (Array.isArray(docsData)) {
-          const sortedDocs = docsData.sort((a, b) => 
+          const approvedDocs = docsData.filter((doc: any) => doc.status === 'Approved');
+          const sortedDocs = approvedDocs.sort((a: any, b: any) => 
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           );
           setDocuments(sortedDocs);

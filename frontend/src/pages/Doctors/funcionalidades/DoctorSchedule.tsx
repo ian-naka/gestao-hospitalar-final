@@ -198,7 +198,7 @@ function DoctorSchedule() {
                 </div>
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2">
                   {generateVisualSlots(item.startTime, item.endTime, item.slotDuration).map((slot) => (
-                    <div key={slot} className={`border py-1.5 rounded text-xs font-bold text-center ${isSelectedDayOfWeek && bookedTimesOnly.includes(slot) ? 'bg-red-500 text-white border-red-800 shadow-sm' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
+                    <div key={slot} className={`border py-1.5 rounded text-xs font-bold text-center ${isSelectedDayOfWeek && bookedTimesOnly.includes(slot) ? 'bg-gray-100 text-gray-400 border-gray-200 line-through opacity-60' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
                       {slot}
                     </div>
                   ))}
