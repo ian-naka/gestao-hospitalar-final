@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../../utils/api';
-import useFlashMessage from '../../hooks/useFlashMessage';
+import api from '../../../utils/api';
+import useFlashMessage from '../../../hooks/useFlashMessage';
 import { AxiosError } from 'axios';
-import { sanitizeMedicalText } from '../../utils/formatters';
+import { sanitizeMedicalText } from '../../../utils/formatters';
 
 interface Doctor {
   _id: string;
@@ -123,40 +123,51 @@ function PatientSchedule() {
           </div>
         </div>
 
-        {selectedDoctor && (
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-8">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">3. Horários Disponíveis</h2>
-            
-            {loadingSlots ? (
-              <p className="text-blue-500 font-medium animate-pulse">Carregando horários...</p>
-            ) : slots.length > 0 ? (
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
-                {slots.map((slot, index) => (
-                  <button
-                    key={index}
-                    disabled={!slot.available}
-                    onClick={() => setSelectedTime(slot.time)}
-                    className={`
-                      py-2 rounded-lg text-sm font-bold border transition-all
-                      ${!slot.available 
-                        ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed opacity-60 line-through' 
-                        : selectedTime === slot.time
-                          ? 'bg-blue-600 text-white border-blue-700 shadow-md transform scale-105'
-                          : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                      }
-                    `}
-                  >
-                    {slot.time}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-6 bg-gray-50 rounded-xl border border-gray-200">
-                <p className="text-gray-500 italic">O médico não possui horários de atendimento para esta data.</p>
-              </div>
-            )}
-          </div>
-        )}
+        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-8">
+          <h2 className={`text-lg font-bold mb-4 ${selectedDoctor ? 'text-gray-800' : 'text-gray-400'}`}>
+            3. Horários Disponíveis
+          </h2>
+          
+          {!selectedDoctor ? (
+            //estado vazio
+            <div className="text-center py-10 bg-gray-50 rounded-xl border border-gray-200 border-dashed">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-10 h-10 text-gray-300 mx-auto mb-3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+              </svg>
+              <p className="text-gray-500 font-medium">Selecione um médico acima para visualizar a agenda livre.</p>
+            </div>
+          ) : loadingSlots ? (
+            //estado carregando
+            <p className="text-blue-500 font-medium animate-pulse">Carregando horários...</p>
+          ) : slots.length > 0 ? (
+            //estado com horarios
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
+              {slots.map((slot, index) => (
+                <button
+                  key={index}
+                  disabled={!slot.available}
+                  onClick={() => setSelectedTime(slot.time)}
+                  className={`
+                    py-2 rounded-lg text-sm font-bold border transition-all
+                    ${!slot.available 
+                      ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed opacity-60 line-through' 
+                      : selectedTime === slot.time
+                        ? 'bg-blue-600 text-white border-blue-700 shadow-md transform scale-105'
+                        : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                    }
+                  `}
+                >
+                  {slot.time}
+                </button>
+              ))}
+            </div>
+          ) : (
+            //estado sem horario no dia
+            <div className="text-center py-6 bg-gray-50 rounded-xl border border-gray-200">
+              <p className="text-gray-500 italic">O médico não possui horários de atendimento para esta data.</p>
+            </div>
+          )}
+        </div>
 
         {selectedTime && (
           <form onSubmit={handleSchedule} className="bg-blue-50 p-6 rounded-2xl border border-blue-200 shadow-sm animate-fade-in-up">

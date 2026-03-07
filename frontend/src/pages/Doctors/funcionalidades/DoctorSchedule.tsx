@@ -25,7 +25,7 @@ function DoctorSchedule() {
   const [slotDuration, setSlotDuration] = useState(30);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [bookedTimesOnly, setBookedTimesOnly] = useState<string[]>([]);
-  const [patientList, setPatientList] = useState<{id: string, patientName: string, date: string, time: string, reason?: string}[]>([]);
+  const [patientList, setPatientList] = useState<{id: string, patientName: string, date: string, time: string, reason?: string, status: string}[]>([]);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
   const fetchSchedules = useCallback(async () => {
@@ -224,31 +224,32 @@ function DoctorSchedule() {
                               </div>
                           </div>
                             <div className="flex flex-col items-end gap-2">
-                              <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold">Agendado</span>
-                              {confirmCancelId === p.id ? (
+                                <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold">Agendado</span>
+                                
+                                {confirmCancelId === p.id ? (
                                 <div className="flex gap-2 animate-fade-in-up">
-                                  <button 
-                                    onClick={() => setConfirmCancelId(null)}
-                                    className="text-[10px] font-black uppercase tracking-widest bg-gray-100 text-gray-600 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-all shadow-sm"
-                                  >
-                                    Voltar
-                                  </button>
-                                  <button 
-                                    onClick={() => handleCancelAppointment(p.id)}
-                                    className="text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 px-3 py-1.5 rounded-lg transition-all shadow-sm"
-                                  >
-                                    Confirmar
-                                  </button>
+                                    <button 
+                                      onClick={() => setConfirmCancelId(null)}
+                                      className="text-[10px] font-black uppercase tracking-widest bg-gray-100 text-gray-600 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                                    >
+                                      Voltar
+                                    </button>
+                                    <button 
+                                      onClick={() => handleCancelAppointment(p.id)}
+                                      className="text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                                    >
+                                      Confirmar
+                                    </button>
                                 </div>
-                              ) : (
+                                ) : (
                                 <button 
-                                  onClick={() => setConfirmCancelId(p.id)}
-                                  className="text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                                    onClick={() => setConfirmCancelId(p.id)}
+                                    className="text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all shadow-sm"
                                 >
-                                  Desmarcar
+                                    Desmarcar
                                 </button>
-                              )}
-                          </div>
+                                )}
+                            </div>
                         </div>
                     ))
                 ) : (

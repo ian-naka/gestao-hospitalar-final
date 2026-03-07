@@ -46,9 +46,11 @@ function PatientHome() {
       .then((response) => {
         const now = new Date();
         
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
         const dismissedAlerts = JSON.parse(localStorage.getItem('dismissedAlerts') || '[]');
         const scheduled = response.data.appointments.filter(
-          (app: Appointment) => app.status === 'Scheduled'
+          (app: Appointment) => app.status === 'Scheduled' && new Date(app.date) >= startOfToday
         );
         
         const canceled = response.data.appointments.filter(

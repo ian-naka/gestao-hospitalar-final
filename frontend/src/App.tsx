@@ -26,7 +26,8 @@ import DoctorProntuario from './pages/Doctors/funcionalidades/DoctorProntuario';
 import DoctorProfile from './pages/Doctors/funcionalidades/DoctorProfile';
 
 //paciente
-import PatientSchedule from './pages/Patients/PatientSchedule';
+import PatientSchedule from './pages/Patients/funcionalidades/PatientSchedule';
+import PatientDocuments from './pages/Patients/funcionalidades/PatientDocuments'
 
 import { UserProvider } from './context/UserContext';
 
@@ -111,6 +112,11 @@ function App() {
               <Route path="/paciente/consulta" element={
                 <PrivateRoute role="Patient">
                   <PatientSchedule/>
+                </PrivateRoute>
+              } />
+              <Route path="/paciente/documentos" element={
+                <PrivateRoute role="Patient">
+                  <PatientDocuments/>
                 </PrivateRoute>
               } />
 

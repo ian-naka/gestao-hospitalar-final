@@ -242,7 +242,7 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
         const now = new Date();
         const appointments = await Appointment.find({ 
             doctor: decoded.id,
-            status: { $ne: 'Canceled' }, //remove os cancelados da lista
+            status: 'Scheduled', 
             date: { $gte: now }
         })
         .populate('patient', 'name _id') //busca o nome no model User
@@ -260,7 +260,8 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
                 time: d.getUTCHours().toString().padStart(2, '0') + ":" + 
                       d.getUTCMinutes().toString().padStart(2, '0'),
                 fullDate: app.date,
-                reason: app.notes || ""
+                reason: app.notes || "",
+                status: app.status
             };
         });
 

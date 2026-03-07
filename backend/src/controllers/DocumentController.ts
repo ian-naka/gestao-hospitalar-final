@@ -1,14 +1,16 @@
 import { Request, Response } from 'express';
 import { MedicalDocument } from '../models/MedicalDocument';
-import { User } from '../models/User'; 
+import { User, Patient } from '../models/User'; 
 import { Appointment } from '../models/Appointment';
 import getToken from '../helpers/get-token';
 import jwt from 'jsonwebtoken';
 import PDFDocument from 'pdfkit';
+import fs from 'fs';
+import path from 'path';
 
 export default class DocumentController {
 
-    static async createDocument(req: Request, res: Response): Promise<void> {
+    static async createDocument(req: Request, res: Response): Promise<void> {;
         try {
             const { title, content, patientId, type } = req.body;
 
@@ -27,7 +29,32 @@ export default class DocumentController {
                 res.status(403).json({ message: "Apenas médicos podem emitir documentos." });
                 return;
             }
+            const isHospitalized = await Patient.findOne({
+                _id: patientId,
+                doctor: decoded.id,
+                isHospitalized: true
+            });
 
+            const startOfToday = new Date();
+            startOfToday.setHours(0, 0, 0, 0);
+            const endOfToday = new Date();
+            endOfToday.setHours(23, 59, 59, 999);
+
+            //verifica se o paciente tem uma consulta marcada hoje com o medico
+            const todayAppointment = await Appointment.findOne({
+                doctor: decoded.id,
+                patient: patientId,
+                date: { $gte: startOfToday, $lte: endOfToday },
+                status: { $in: ['Scheduled', 'Completed'] } 
+            });
+
+            //bloqueia emissao de documento para paciente com consulta marcada outro dia
+            if (!isHospitalized && !todayAppointment) {
+                res.status(403).json({ 
+                    message: "Emissão indisponível." 
+                });
+                return;
+            }
             const newDoc = new MedicalDocument({
                 title,
                 content,
@@ -37,21 +64,12 @@ export default class DocumentController {
             });
 
             await newDoc.save();
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0);
-        const endOfToday = new Date();
-        endOfToday.setHours(23, 59, 59, 999);
-
-       await Appointment.findOneAndUpdate(
-    { 
-        doctor: decoded.id, 
-        patient: patientId, 
-        status: 'Scheduled',
-        date: { $gte: startOfToday, $lte: endOfToday }
-    },
-    { status: 'Completed', notes: `Documento emitido: ${title}` }
-);
-
+            
+        if (todayAppointment && todayAppointment.status === 'Scheduled') {
+                todayAppointment.status = 'Completed';
+                todayAppointment.notes = `Documento emitido: ${cleanTitle}`;
+                await todayAppointment.save();
+            }
         res.status(201).json({ message: "Documento emitido e consulta finalizada!", docId: newDoc._id });
 
     } catch (error) {
@@ -111,7 +129,7 @@ export default class DocumentController {
 
             //conecta o fluxo do PDF direto para a resposta (download começa na hora)
             doc.pipe(res);
-
+        
             //cabeçalho do hospital
             doc.fontSize(20).text('Sistema Hospital', { align: 'center' });
             doc.moveDown();
@@ -123,7 +141,7 @@ export default class DocumentController {
             //informações
             doc.fontSize(12).text(`Médico: Dr(a). ${docDoctor.name} (CRM: ${docDoctor.crm})`);
             doc.text(`Paciente: ${docPatient.name} (CPF: ${docPatient.cpf})`);
-            doc.text(`Data: ${document.createdAt.toLocaleDateString()}`);
+            doc.text(`Data: ${document.createdAt.toLocaleDateString('pt-BR')}`);
             doc.moveDown();
             doc.text('------------------------------------------------------', { align: 'center' });
             doc.moveDown();
@@ -134,7 +152,17 @@ export default class DocumentController {
             //rodapé
             doc.moveDown(4);
             doc.fontSize(10).text('Documento gerado eletronicamente.', { align: 'center' });
-            doc.text('Assinado digitalmente via Sistema Hospital API.', { align: 'center' });
+            doc.text('Assinado digitalmente via Sistema JF Hospitalar.', { align: 'center' });
+            doc.moveDown(1); 
+            
+            const imagePath = path.join(process.cwd(), '../frontend/src/assets/img/logoContainer.png');
+
+            if (fs.existsSync(imagePath)) {
+                const imgWidth = 120; 
+                
+                const centerX = (doc.page.width - imgWidth) / 2; 
+                doc.image(imagePath, centerX, doc.y, { width: imgWidth });
+            }
 
             //finaliza o arquivo
             doc.end();
