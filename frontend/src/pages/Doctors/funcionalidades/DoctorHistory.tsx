@@ -16,22 +16,36 @@ interface MedicalDoc {
   createdAt: string;
 }
 
-function DoctorProntuario() {
+function DoctorHistory() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPatient, setSelectedPatient] = useState<string | null>(null);
   const [documents, setDocuments] = useState<MedicalDoc[]>([]);
 
+  interface AppointmentResponse {
+  status: string;
+  patient?: {
+    _id: string;
+    name: string;
+  };
+}
   useEffect(() => {
-    api.get('/doctor/patient-list')
+    api.get('/patient/my-appointments')
       .then(res => {
-        const data = res.data as Patient[];
+        const appointments = res.data.appointments || [];
         const uniqueMap = new Map();
-        data.forEach(item => {
-          if (!uniqueMap.has(item.patientId)) {
-            uniqueMap.set(item.patientId, item);
+        
+        appointments.forEach((app: AppointmentResponse) => {
+          if (app.status !== 'Canceled' && app.patient) {
+            if (!uniqueMap.has(app.patient._id)) {
+              uniqueMap.set(app.patient._id, {
+                patientId: app.patient._id,
+                patientName: app.patient.name
+              });
+            }
           }
         });
+        
         setPatients(Array.from(uniqueMap.values()));
       })
       .catch(err => console.error("Erro ao carregar pacientes:", err));
@@ -86,8 +100,7 @@ function DoctorProntuario() {
             const sanitized = sanitizeSearchInput(e.target.value);
             setSearchTerm(sanitized);
             }}
-  className="w-full p-2.5 pl-9 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#095bb0] outline-none text-sm"
-/>
+          className="w-full p-2.5 pl-9 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#095bb0] outline-none text-sm"/>
           <svg className="w-4 h-4 absolute left-3 top-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
@@ -110,10 +123,8 @@ function DoctorProntuario() {
         </div>
       </div>
 
-      {/* COLUNA DIREITA: WRAPPER PARA POSICIONAR O LINK ACIMA DO CARD */}
       <div className="md:col-span-2 flex flex-col">
         
-        {/* LINK EMITIR NOVO - Posicionado à direita, acima do card e antes da curva */}
         <div className="flex justify-end mb-2 pr-6"> 
           <Link 
             to="/doctor/emissao-documento" 
@@ -123,7 +134,6 @@ function DoctorProntuario() {
           </Link>
         </div>
 
-        {/* CARD DE HISTÓRICO */}
         <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm min-h-[500px]">
           <h2 className="font-bold text-gray-700 mb-4 border-b pb-2 text-lg">Histórico de Documentos</h2>
           
@@ -164,4 +174,4 @@ function DoctorProntuario() {
 );
 }
 
-export default DoctorProntuario;
+export default DoctorHistory;

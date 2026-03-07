@@ -6,10 +6,10 @@ import verifyToken from '../helpers/verify-token'
 import { checkRole } from "../helpers/check-role";
 const router = Router()
 
-router.post('/schedule', verifyToken, DoctorController.defineSchedule);
-router.get('/schedule', verifyToken, DoctorController.getMySchedule);
-router.delete('/schedule/:dayOfWeek', verifyToken, DoctorController.deleteScheduleDay);
-router.patch('/hospitalization/:patientId', verifyToken, DoctorController.updateHospitalization);
+router.post('/schedule', verifyToken, checkRole(['Doctor']), DoctorController.defineSchedule);
+router.get('/schedule', verifyToken, checkRole(['Doctor']), DoctorController.getMySchedule);
+router.delete('/schedule/:dayOfWeek', verifyToken, checkRole(['Doctor']), DoctorController.deleteScheduleDay);
+router.patch('/hospitalization/:patientId', verifyToken, checkRole(['Doctor']), DoctorController.updateHospitalization);
 router.get('/dashboard/summary', verifyToken, checkRole(['Doctor']), AuthController.getDashboardSummary);
 router.get('/appointments-day', verifyToken, checkRole(['Doctor']), DoctorController.getAppointmentsByDate);
 router.get('/patient-list', verifyToken, checkRole(['Doctor']), DoctorController.getPatientList);

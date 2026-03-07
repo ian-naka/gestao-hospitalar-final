@@ -25,7 +25,10 @@ function Navbar() {
           <>
             {userRole !== 'Secretary' && (
               <li>
-                <Link to="/medico/editar" className={navLinkStyle}>
+                <Link 
+                  to={userRole === 'Doctor' ? "/medico/editar" : "/paciente/editar"} 
+                  className={navLinkStyle}
+                >
                   Editar Perfil
                 </Link>
               </li>

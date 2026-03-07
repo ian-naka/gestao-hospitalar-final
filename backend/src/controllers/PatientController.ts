@@ -103,6 +103,12 @@ res.status(200).json({ slots });
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
             const patientId = decoded.id;
 
+            const doctorTarget = await User.findById(doctorId);
+            if (!doctorTarget || (doctorTarget as any).status === false) {
+                res.status(403).json({ message: "Este médico está inativo e não pode receber agendamentos." });
+                return;
+            }
+
             const existingPatientApp = await Appointment.findOne({
                 patient: patientId,
                 status: 'Scheduled'

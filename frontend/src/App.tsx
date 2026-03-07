@@ -22,12 +22,14 @@ import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
 //doutor
 import DoctorSchedule from './pages/Doctors/funcionalidades/DoctorSchedule';
 import DoctorDocuments from './pages/Doctors/funcionalidades/DoctorDocuments';
-import DoctorProntuario from './pages/Doctors/funcionalidades/DoctorProntuario';
+import DoctorHistory from './pages/Doctors/funcionalidades/DoctorHistory';
 import DoctorProfile from './pages/Doctors/funcionalidades/DoctorProfile';
 
 //paciente
 import PatientSchedule from './pages/Patients/funcionalidades/PatientSchedule';
 import PatientDocuments from './pages/Patients/funcionalidades/PatientDocuments'
+import PatientHistory from './pages/Patients/funcionalidades/PatientHistory'
+import PatientProfile from './pages/Patients/funcionalidades/PatientProfile';
 
 import { UserProvider } from './context/UserContext';
 
@@ -101,7 +103,7 @@ function App() {
               } />
               <Route path="/medico/prontuario" element={
                 <PrivateRoute role="Doctor">
-                  <DoctorProntuario/>
+                  <DoctorHistory/>
                 </PrivateRoute>
               } />
               <Route path="/medico/editar" element={
@@ -119,6 +121,17 @@ function App() {
                   <PatientDocuments/>
                 </PrivateRoute>
               } />
+              <Route path="/paciente/historico" element={
+                <PrivateRoute role="Patient">
+                  <PatientHistory/>
+                </PrivateRoute>
+              } />
+              <Route path="/paciente/editar" element={
+                <PrivateRoute role="Patient">
+                  <PatientProfile/>
+                </PrivateRoute>
+              } />
+
 
             </Routes>
           </Container>

@@ -108,7 +108,7 @@ static async login(req: Request, res: Response): Promise<void> {
         const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
         const id = decoded.id;
 
-        const { email, phone, password, specialties } = req.body;
+        const { email, phone, password, specialties, medicalInsurance} = req.body;
         const user = await User.findById(id);
 
         if (!user) {
@@ -160,6 +160,10 @@ static async login(req: Request, res: Response): Promise<void> {
             (user as any).specialties = Array.isArray(specialties) 
                 ? specialties 
                 : specialties.split(',').map((s: string) => s.trim());
+        }
+
+        if (user.role === 'Patient' && medicalInsurance !== undefined) {
+            (user as any).medicalInsurance = medicalInsurance;
         }
 
         if (password) {

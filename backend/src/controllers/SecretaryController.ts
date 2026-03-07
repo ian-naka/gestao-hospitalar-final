@@ -277,7 +277,7 @@ export default class SecretaryController {
     static async getAllDoctors(req: Request, res: Response): Promise<void> {
         try {
             //busca todos os usuários do tipo Doctor
-            const doctors = await Doctor.find().select('-passwordHash');
+            const doctors = await Doctor.find({ status: true }).select('-passwordHash');
 
             res.status(200).json({ doctors });
         } catch (error) {

@@ -17,7 +17,6 @@ router.get('/all-patients', verifyToken, checkRole(['Secretary']), SecretaryCont
 router.patch('/patients/:id/hospitalization', verifyToken, checkRole(['Secretary']), SecretaryController.updateHospitalizationStatus);
 router.delete('/patients/:id', verifyToken, checkRole(['Secretary']), SecretaryController.deletePatient);
 router.get('/users/:id', verifyToken, checkRole(['Secretary']), SecretaryController.getUserById);
-
-router.patch('/edit-user/:id', verifyToken, SecretaryController.editUser);
+router.patch('/edit-user/:id', verifyToken, checkRole(['Secretary']), SecretaryController.editUser);
 
 export default router;

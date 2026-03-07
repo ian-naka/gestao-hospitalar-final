@@ -179,7 +179,7 @@ function PatientHome() {
             <p className="text-sm text-gray-500">Acompanhe seus horários agendados</p>
           </div>
           <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">
-            {appointments.length} Agendadas
+            {appointments.length} Agendada(s)
           </span>
         </div>
         
