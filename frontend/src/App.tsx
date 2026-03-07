@@ -18,6 +18,8 @@ import Visits from './pages/Secretario/funcionalidades/Visits';
 import Patients from './pages/Secretario/funcionalidades/Patients';
 import EditDoctor from './pages/Secretario/funcionalidades/EditDoctor';
 import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
+import SecretarySchedule from './pages/Secretario/funcionalidades/SecretarySchedule';
+import SecretaryHistory from './pages/Secretario/funcionalidades/SecretaryHistory';
 
 //doutor
 import DoctorSchedule from './pages/Doctors/funcionalidades/DoctorSchedule';
@@ -91,6 +93,19 @@ function App() {
                   <EditDoctor />
                 </PrivateRoute>
               } />
+
+              <Route path="/secretario/agendar" element={
+                <PrivateRoute role="Secretary">
+                  <SecretarySchedule />
+                </PrivateRoute>
+              } />
+
+              <Route path="/secretario/historico" element={
+                <PrivateRoute role="Secretary">
+                  <SecretaryHistory />
+                </PrivateRoute>
+              } />
+              
               <Route path="/medico/agenda" element={
                 <PrivateRoute role="Doctor">
                   <DoctorSchedule/>
