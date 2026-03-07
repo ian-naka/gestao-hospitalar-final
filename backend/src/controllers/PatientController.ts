@@ -21,11 +21,25 @@ export default class AppointmentController {
 
         const queryDate = new Date(`${date}T00:00:00`); 
         const dayOfWeek = queryDate.getDay();
-        const schedule = await DoctorSchedule.findOne({ doctor: doctorId, dayOfWeek });
+        const scheduleDoc = await DoctorSchedule.findOne({ doctor: doctorId, dayOfWeek });
+        let activeSchedule: { startTime: string; endTime: string; slotDuration: number };
 
-        if (!schedule) {
-            res.status(200).json({ slots: [] });
-            return;
+        //sem agenda assume o padrão seg-sexta
+        if (scheduleDoc) {
+            //se achou no banco repassa os dados
+            activeSchedule = {
+                startTime: scheduleDoc.startTime,
+                endTime: scheduleDoc.endTime,
+                slotDuration: scheduleDoc.slotDuration
+            };
+        } else {
+            //se nao achou, formata para o padrao
+            if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+                activeSchedule = { startTime: '08:00', endTime: '17:00', slotDuration: 30 };
+            } else {
+                res.status(200).json({ slots: [] });
+                return;
+            }
         }
 
         //pegamos o horario atual para nao mostrar slots que ja passaram hoje
@@ -49,21 +63,29 @@ export default class AppointmentController {
         });
 
         const slots = [];
-        let currentTime = parseTime(schedule.startTime);
-        const endTime = parseTime(schedule.endTime);
+        let currentTime = parseTime(activeSchedule.startTime);
+        const endTime = parseTime(activeSchedule.endTime);
 
-        while (currentTime + schedule.slotDuration <= endTime) {
+        //define uma pausa para o almoco
+        const lunchStart = parseTime('12:00');
+        const lunchEnd = parseTime('13:00');
+
+        while (currentTime + activeSchedule.slotDuration <= endTime) {
+            if (currentTime >= lunchStart && currentTime < lunchEnd) {
+                currentTime = lunchEnd;
+                continue; // pula o trecho 12-13h
+            }
+
             const timeString = formatTime(currentTime);
-            
             const isBooked = bookedTimes.includes(timeString);
             const isPast = isToday && (currentTime <= currentMinutes);
 
             slots.push({
                 time: timeString,
-                available: !isBooked && !isPast //disponivel apenas se não estiver ocupado e não for passado
+                available: !isBooked && !isPast
             });
 
-            currentTime += schedule.slotDuration;
+            currentTime += activeSchedule.slotDuration;
         }
 
 res.status(200).json({ slots });
@@ -74,66 +96,101 @@ res.status(200).json({ slots });
 
     //metodo para paciente agendar a consulta
    static async scheduleAppointment(req: Request, res: Response): Promise<void> {
-    try {
-        const { doctorId, date, time, notes } = req.body;
+        try {
+            const { doctorId, date, time, notes } = req.body;
 
-        const token = getToken(req);
-        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
-        const patientId = decoded.id;
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+            const patientId = decoded.id;
 
-        //validar se o horário enviado existe na agenda do médico para aquele dia
-        const appointmentDate = new Date(`${date}T${time}:00.000Z`);
-        const dayOfWeek = appointmentDate.getUTCDay(); // 0-6
+            const existingPatientApp = await Appointment.findOne({
+                patient: patientId,
+                status: 'Scheduled'
+            });
 
-        const schedule = await DoctorSchedule.findOne({ doctor: doctorId, dayOfWeek });
+            if (existingPatientApp) {
+                res.status(422).json({ message: "Você já possui uma consulta agendada. Aguarde o atendimento ou cancele a atual para marcar uma nova." });
+                return;
+            }
 
-        if (!schedule) {
-            res.status(422).json({ message: "O médico não atende neste dia da semana." });
-            return;
+            //validar se o horario enviado está disponível na agenda do médico
+            const appointmentDate = new Date(`${date}T${time}:00.000Z`);
+            const dayOfWeek = appointmentDate.getUTCDay(); // domingo a sábado
+
+            //busca no banco
+            const scheduleDoc = await DoctorSchedule.findOne({ doctor: doctorId, dayOfWeek });
+            let activeSchedule: { startTime: string; endTime: string; slotDuration: number };
+
+            if (scheduleDoc) {
+                activeSchedule = {
+                    startTime: scheduleDoc.startTime,
+                    endTime: scheduleDoc.endTime,
+                    slotDuration: scheduleDoc.slotDuration
+                };
+            } else {
+                //aplica o padrão de segunda a sexta
+                if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+                    activeSchedule = { startTime: '08:00', endTime: '17:00', slotDuration: 30 };
+                } else {
+                    res.status(422).json({ message: "O médico não atende neste dia da semana." });
+                    return;
+                }
+            }
+
+            const requestedMinutes = parseTime(time);
+            const startMinutes = parseTime(activeSchedule.startTime);
+            const endMinutes = parseTime(activeSchedule.endTime);
+            
+            const lunchStart = parseTime('12:00');
+            const lunchEnd = parseTime('13:00');
+
+            if (requestedMinutes >= lunchStart && requestedMinutes < lunchEnd) {
+                res.status(422).json({ message: "Este é o horário de almoço do médico e não pode ser agendado." });
+                return;
+            }
+
+            //verificacao de horario
+            const isValidSlot = (requestedMinutes >= startMinutes) && 
+                                (requestedMinutes + activeSchedule.slotDuration <= endMinutes) &&
+                                ((requestedMinutes - startMinutes) % activeSchedule.slotDuration === 0);
+
+            if (!isValidSlot) {
+                res.status(422).json({ message: "Horário inválido para a agenda deste médico." });
+                return;
+            }
+
+            //confirma se o horario nao foi ocupado
+            const isBusy = await Appointment.findOne({
+                doctor: doctorId,
+                date: appointmentDate,
+                status: { $ne: 'Canceled' }
+            });
+
+            if (isBusy) {
+                res.status(422).json({ message: "Esse horário acabou de ser reservado por outro paciente." });
+                return;
+            }
+
+            //salva a consulta
+            const safeNotes = notes ? notes.replace(/<[^>]*>?/gm, '').substring(0, 500) : '';
+
+            const newAppointment = new Appointment({
+                doctor: doctorId,
+                patient: patientId,
+                date: appointmentDate,
+                notes: safeNotes, // Usa a nota sanitizada
+                status: 'Scheduled'
+            });
+
+            await newAppointment.save();
+            res.status(201).json({ message: "Consulta agendada com sucesso!", appointment: newAppointment });
+
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao agendar consulta." });
         }
-
-        //verifica se encaixa no slot
-        const requestedMinutes = parseTime(time);
-        const startMinutes = parseTime(schedule.startTime);
-        const endMinutes = parseTime(schedule.endTime);
-
-        const isValidSlot = (requestedMinutes >= startMinutes) && 
-                            (requestedMinutes + schedule.slotDuration <= endMinutes) &&
-                            ((requestedMinutes - startMinutes) % schedule.slotDuration === 0);
-
-        if (!isValidSlot) {
-            res.status(422).json({ message: "Horário inválido para a agenda deste médico." });
-            return;
-        }
-
-        //confirma se o horario ja ta ocupado
-        const isBusy = await Appointment.findOne({
-            doctor: doctorId,
-            date: appointmentDate,
-            status: { $ne: 'Canceled' }
-        });
-
-        if (isBusy) {
-            res.status(422).json({ message: "Esse horário já está reservado por outro paciente." });
-            return;
-        }
-
-        const newAppointment = new Appointment({
-            doctor: doctorId,
-            patient: patientId,
-            date: appointmentDate,
-            notes: notes || '',
-            status: 'Scheduled'
-        });
-
-        await newAppointment.save();
-        res.status(201).json({ message: "Consulta agendada com sucesso!", appointment: newAppointment });
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Erro ao agendar consulta." });
     }
-}
+
     static async getMyAppointments(req: Request, res: Response): Promise<void> {
         try {
             const token = getToken(req);
@@ -199,8 +256,9 @@ res.status(200).json({ slots });
 
             //atualiza status
             appointment.status = 'Canceled';
-            await appointment.save();
+            (appointment as any).canceledBy = decoded.role; 
 
+            await appointment.save();
             res.status(200).json({ message: "Consulta cancelada com sucesso!" });
 
         } catch (error) {

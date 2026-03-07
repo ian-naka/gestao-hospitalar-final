@@ -1,5 +1,7 @@
 import type { AxiosResponse } from 'axios';
 
+export const weekDays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
 //converte hh:mm para minutos totais para calculos
 export const timeToMinutes = (time: string): number => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -14,32 +16,41 @@ export const minutesToTime = (totalMinutes: number): string => {
 };
 
 //gera os slots de horario 
-export const generateVisualSlots = (start: string, end: string, duration: number): string[] => {
-  const slots: string[] = [];
-  let current = timeToMinutes(start);
-  const endMin = timeToMinutes(end);
+export function generateVisualSlots(startTime: string, endTime: string, slotDuration: number) {
+  const slots = [];
+  
+  const parse = (timeStr: string) => {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+  };
+  
+  const format = (mins: number) => {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  };
 
-  const lunchStart = 720; //12:00 em minutos
-  const lunchEnd = 780;   //13:00 em minutos
+  let current = parse(startTime);
+  const end = parse(endTime);
+  
+  //define os horários de almoço
+  const lunchStart = parse('12:00');
+  const lunchEnd = parse('13:00');
 
-  while (current + duration <= endMin) {
-    //verifica se o slot colide com o horario de almoco
+  while (current + slotDuration <= end) {
+    //pula o almoço na interface
     if (current >= lunchStart && current < lunchEnd) {
-      current = lunchEnd; //pula direto para o fim do almoco
+      current = lunchEnd;
       continue;
     }
-
-    slots.push(minutesToTime(current));
-    current += duration;
+    slots.push(format(current));
+    current += slotDuration;
   }
+  
   return slots;
-};
+}
 
 //array de dias para uso global
-export const weekDays = [
-  'domingo', 'segunda-feira', 'terca-feira', 
-  'quarta-feira', 'quinta-feira', 'sexta-feira', 'sabado'
-];
 
 export const downloadBlobFile = (response: AxiosResponse, fileName: string) => {
   // cria um link temporario na memoria do navegador

@@ -31,7 +31,12 @@ const AppointmentSchema: Schema = new Schema({
         type: String,
         enum: ['Scheduled', 'Completed', 'Canceled'],
         default: 'Scheduled'
-    }
+    },
+    canceledBy: {
+    type: String,
+    enum: ['Patient', 'Doctor', 'Secretary'],
+    required: false
+}
 }, { timestamps: true });
 
 export const Appointment = mongoose.model<Appointment>('Appointment', AppointmentSchema);

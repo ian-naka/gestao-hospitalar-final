@@ -5,11 +5,13 @@ import api from '../../utils/api';
 import { formatCPF } from '../../utils/formatters';
 import useFlashMessage from '../../hooks/useFlashMessage'; 
 import { AxiosError } from 'axios';
+import { Link } from 'react-router-dom'; 
 
 interface Appointment {
   _id: string;
   date: string;
   status: string;
+  canceledBy?: string;
   doctor: {
     name: string;
     specialties: string[];
@@ -20,6 +22,7 @@ function PatientHome() {
   const { authenticated, userRole } = useContext(Context);
   const { setFlashMessage } = useFlashMessage(); 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [canceledAlerts, setCanceledAlerts] = useState<Appointment[]>([]);
   const [patientInfo, setPatientInfo] = useState({
     name: 'Paciente',
     cpf: '',
@@ -41,13 +44,27 @@ function PatientHome() {
 
     api.get('/patient/my-appointments')
       .then((response) => {
+        const now = new Date();
+        
+        const dismissedAlerts = JSON.parse(localStorage.getItem('dismissedAlerts') || '[]');
         const scheduled = response.data.appointments.filter(
           (app: Appointment) => app.status === 'Scheduled'
         );
+        
+        const canceled = response.data.appointments.filter(
+          (app: Appointment) => 
+            app.status === 'Canceled' && 
+            app.canceledBy !== 'Patient' &&     
+            new Date(app.date) >= now &&       
+            !dismissedAlerts.includes(app._id)  
+        );
+
         setAppointments(scheduled);
+        setCanceledAlerts(canceled);
       })
       .catch((err) => console.error("Erro ao carregar consultas:", err));
-  }, []);
+      
+  }, []); 
 
   const cancelAppointment = async (id: string) => {
     try {
@@ -63,8 +80,52 @@ function PatientHome() {
 
   if (!authenticated || userRole !== 'Patient') return null;
 
+  const dismissAlert = (id: string) => {
+    setCanceledAlerts(prev => prev.filter(app => app._id !== id));
+    const dismissed = JSON.parse(localStorage.getItem('dismissedAlerts') || '[]');
+    localStorage.setItem('dismissedAlerts', JSON.stringify([...dismissed, id]));
+  };
+
+  if (!authenticated || userRole !== 'Patient') return null;
+
   return (
     <section className="py-10">
+      
+      {canceledAlerts.length > 0 && (
+        <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm">
+            <div className="flex items-start">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-red-500 mr-3 mt-0.5"><path fillRule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" /></svg>
+              <div className="flex-1">
+                <h3 className="text-red-800 font-bold text-lg">Aviso Importante</h3>
+                <p className="text-red-700 text-sm mt-1">
+                  Você possui agendamentos que foram <span className="font-bold underline">cancelados pelo médico ou pela clínica</span>.
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {canceledAlerts.map(alert => {
+                    const alertDate = new Date(alert.date);
+                    return (
+                      <li key={alert._id} className="bg-red-100/50 p-3 rounded flex justify-between items-center text-sm text-red-800 border border-red-200">
+                        <span>
+                          Sua consulta com <strong>Dr(a). {alert.doctor.name}</strong>, agendada para o dia <strong>{alertDate.toLocaleDateString('pt-BR')} às {String(alertDate.getUTCHours()).padStart(2, '0')}:{String(alertDate.getUTCMinutes()).padStart(2, '0')}</strong>, foi cancelada.
+                        </span>
+                        <button 
+                          onClick={() => dismissAlert(alert._id)}
+                          className="ml-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-200 text-red-500 hover:text-red-800 transition-colors font-bold"
+                          title="Remover aviso"
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto mb-10 px-4 flex items-center gap-5">
         <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-blue-500 flex items-center justify-center bg-gray-100 shadow-sm">
           {patientInfo.image ? (
@@ -87,7 +148,7 @@ function PatientHome() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
         <ActionCard 
-          to="/paciente/agendar"
+          to="/paciente/consulta"
           title="Agendar Consulta"
           description="Encontre horários livres"
           colorClass="border-blue-500 text-blue-500"
@@ -134,7 +195,7 @@ function PatientHome() {
                     <p className="text-xs text-gray-500 font-medium italic">
                       {dateObj.toLocaleDateString('pt-BR')} às {dateObj.getUTCHours().toString().padStart(2, '0')}:{dateObj.getUTCMinutes().toString().padStart(2, '0')}
                     </p>
-                    <p className="text-[10px] text-blue-600 font-bold uppercase tracking-tight">{app.doctor.specialties.join(', ')}</p>
+                    <p className="text-[10px] text-blue-600 font-bold uppercase tracking-tight">{app.doctor.specialties?.join(', ')}</p>
                   </div>
                 </div>
                 <button 
@@ -149,7 +210,9 @@ function PatientHome() {
           {appointments.length === 0 && (
             <div className="col-span-2 text-center py-10">
                <p className="text-gray-400 text-sm italic">Você não possui consultas agendadas no momento.</p>
-               <button className="mt-4 text-blue-600 font-bold text-sm hover:underline">Agendar minha primeira consulta agora</button>
+               <Link to="/paciente/consulta" className="mt-4 inline-block text-blue-600 font-bold text-sm hover:underline">
+                 Agendar minha primeira consulta agora
+               </Link>
             </div>
           )}
         </div>

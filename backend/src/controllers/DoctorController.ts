@@ -31,6 +31,46 @@ export default class DoctorController {
 
             const data = scheduleSchema.parse(req.body);
 
+            const now = new Date();
+            
+            //busca todas as consultas futuras e agendadas pelo médico
+            const futureAppointments = await Appointment.find({
+                doctor: doctorId,
+                date: { $gte: now },
+                status: 'Scheduled'
+            });
+
+            //converte os horarios para minutos
+            const startMinutes = parseTime(data.startTime);
+            const endMinutes = parseTime(data.endTime);
+
+            //procura se existe alguma consulta que vai entrar em conflito
+            const conflicting = futureAppointments.find(app => {
+                const appDate = new Date(app.date);
+                
+                // 
+                if (appDate.getUTCDay() !== data.dayOfWeek) return false;
+
+                const appMinutes = appDate.getUTCHours() * 60 + appDate.getUTCMinutes();
+                
+                //conflito: consulta comecando antes ou depois do horario estabelecido
+                if (appMinutes < startMinutes || appMinutes >= endMinutes) {
+                    return true;
+                }
+                return false;
+            });
+
+            //se achou conflito, bloqueia a requisicao
+            if (conflicting) {
+                const conflictDate = new Date(conflicting.date);
+                const timeStr = `${String(conflictDate.getUTCHours()).padStart(2, '0')}:${String(conflictDate.getUTCMinutes()).padStart(2, '0')}`;
+                const dateStr = conflictDate.toLocaleDateString('pt-BR');
+                
+                res.status(422).json({ 
+                    message: `Você possui pacientes agendados fora desse novo horário no dia ${dateStr}. Cancele essas consultas antes de reduzir sua grade.` 
+                });
+                return; //para a execucao
+            }
             const schedule = await DoctorSchedule.findOneAndUpdate(
                 { doctor: doctorId, dayOfWeek: data.dayOfWeek },
                 { 
@@ -57,12 +97,31 @@ export default class DoctorController {
         }
     }
 
-    static async getMySchedule(req: Request, res: Response): Promise<void> {
+   static async getMySchedule(req: Request, res: Response): Promise<void> {
         try {
             const token = getToken(req);
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
             
-            const schedule = await DoctorSchedule.find({ doctor: decoded.id }).sort({ dayOfWeek: 1 });
+            let schedule = await DoctorSchedule.find({ doctor: decoded.id }).sort({ dayOfWeek: 1 });
+
+            //se o médico nao tem a agenda, cria o padrao
+            if (schedule.length === 0) {
+                const defaultSchedules = [];
+                for (let i = 1; i <= 5; i++) {
+                    defaultSchedules.push({
+                        doctor: decoded.id,
+                        dayOfWeek: i,
+                        startTime: '08:00',
+                        endTime: '17:00',
+                        slotDuration: 30
+                    });
+                }
+                
+                //insere no banco de dados de uma vez só 
+                await DoctorSchedule.insertMany(defaultSchedules);
+                //busca novamente a lista preenchida
+                schedule = await DoctorSchedule.find({ doctor: decoded.id }).sort({ dayOfWeek: 1 });
+            }
 
             res.status(200).json(schedule);
         } catch (error) {
@@ -200,7 +259,8 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
                 date: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
                 time: d.getUTCHours().toString().padStart(2, '0') + ":" + 
                       d.getUTCMinutes().toString().padStart(2, '0'),
-                fullDate: app.date
+                fullDate: app.date,
+                reason: app.notes || ""
             };
         });
 
@@ -209,4 +269,8 @@ static async getPatientList(req: Request, res: Response): Promise<void> {
         res.status(500).json({ message: "Erro ao carregar lista de pacientes." });
     }
 }
+}
+function parseTime(timeStr: string): number {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
 }

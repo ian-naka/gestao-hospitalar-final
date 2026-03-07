@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../../utils/api';
 import useFlashMessage from '../../../hooks/useFlashMessage';
+import { AxiosError } from 'axios';
+
 
 import { generateVisualSlots, weekDays } from '../../../utils/doctorUtils';
 
@@ -23,7 +25,8 @@ function DoctorSchedule() {
   const [slotDuration, setSlotDuration] = useState(30);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [bookedTimesOnly, setBookedTimesOnly] = useState<string[]>([]);
-  const [patientList, setPatientList] = useState<{id: string, patientName: string, date: string, time: string}[]>([]);
+  const [patientList, setPatientList] = useState<{id: string, patientName: string, date: string, time: string, reason?: string}[]>([]);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
   const fetchSchedules = useCallback(async () => {
     try {
@@ -41,20 +44,16 @@ function DoctorSchedule() {
     loadData();
   }, [fetchSchedules]);
 
-  // 2. Busca Ocupação (vermelho) E Lista de Pacientes (nomes)
   useEffect(() => {
     let isMounted = true;
     
     const loadDayInfo = async () => {
       try {
-        // Chamada A: Para pintar os horários de vermelho
         const resOccupied = await api.get(`/doctor/appointments-day?date=${selectedDate}`);
         
-        // Chamada B: Para pegar os nomes e horários (A nova rota que você criou)
         const resPatients = await api.get(`/doctor/patient-list?date=${selectedDate}`);
 
         if (isMounted) {
-          // Atualiza os quadradinhos vermelhos
           const dataOccupied = resOccupied.data;
           if (dataOccupied.length > 0 && typeof dataOccupied[0] === 'object') {
             setBookedTimesOnly(dataOccupied.map((item: { time: string }) => item.time));
@@ -62,7 +61,6 @@ function DoctorSchedule() {
             setBookedTimesOnly(dataOccupied);
           }
 
-          // Atualiza a lista de nomes (supondo que você criou o estado [patientList, setPatientList])
           setPatientList(resPatients.data);
         }
       } catch (err) {
@@ -77,6 +75,22 @@ function DoctorSchedule() {
     loadDayInfo();
     return () => { isMounted = false };
   }, [selectedDate]);
+
+  const handleCancelAppointment = async (id: string) => {
+    try {
+      const response = await api.patch(`/doctor/cancel/${id}`);
+      setFlashMessage(response.data.message || "Consulta cancelada com sucesso.", "success");
+      
+      //remove o paciente da lista e reseta os botoes
+      setPatientList(prev => prev.filter(p => p.id !== id));
+      setConfirmCancelId(null); 
+    } catch (err: unknown) {
+      const error = err as AxiosError<{ message: string }>;
+      const msg = error.response?.data?.message || "Erro ao cancelar consulta.";
+      setFlashMessage(msg, "error");
+      setConfirmCancelId(null); //reseta os botoes mesmo em caso de erro
+    }
+  };
 
   const handleAddSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,11 +213,42 @@ function DoctorSchedule() {
                 {patientList.length > 0 ? (
                     patientList.map((p) => (
                         <div key={p.id} className="bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
-                            <div>
-                                <p className="text-xs text-gray-500 font-bold uppercase">{p.date} às {p.time}</p>
-                                <p className="text-lg font-bold text-gray-900">{p.patientName}</p>
-                            </div>
-                            <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold">Agendado</span>
+                            <div className="flex-1 mr-4">
+                              <p className="text-xs text-gray-500 font-bold uppercase">{p.date} às {p.time}</p>
+                              <p className="text-lg font-bold text-gray-900 leading-tight">{p.patientName}</p>
+                              <div className="mt-2 bg-gray-50 p-2 rounded border border-gray-100">
+                                <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-0.5">Motivo / Observações:</p>
+                                <p className="text-sm text-gray-700 italic line-clamp-2">
+                                  {p.reason && p.reason.trim() !== '' ? p.reason : "Nenhum motivo informado pelo paciente."}
+                                </p>
+                              </div>
+                          </div>
+                            <div className="flex flex-col items-end gap-2">
+                              <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold">Agendado</span>
+                              {confirmCancelId === p.id ? (
+                                <div className="flex gap-2 animate-fade-in-up">
+                                  <button 
+                                    onClick={() => setConfirmCancelId(null)}
+                                    className="text-[10px] font-black uppercase tracking-widest bg-gray-100 text-gray-600 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                                  >
+                                    Voltar
+                                  </button>
+                                  <button 
+                                    onClick={() => handleCancelAppointment(p.id)}
+                                    className="text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                                  >
+                                    Confirmar
+                                  </button>
+                                </div>
+                              ) : (
+                                <button 
+                                  onClick={() => setConfirmCancelId(p.id)}
+                                  className="text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                                >
+                                  Desmarcar
+                                </button>
+                              )}
+                          </div>
                         </div>
                     ))
                 ) : (
