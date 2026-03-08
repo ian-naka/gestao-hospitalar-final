@@ -16,13 +16,20 @@ interface Slot {
   available: boolean;
 }
 
+//data do brasul
+const getLocalDateString = () => {
+  const date = new Date();
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().split('T')[0];
+};
+
 function PatientSchedule() {
   const { setFlashMessage } = useFlashMessage();
   const navigate = useNavigate();
 
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [selectedDoctor, setSelectedDoctor] = useState('');
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(getLocalDateString());
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selectedTime, setSelectedTime] = useState('');
   const [notes, setNotes] = useState('');
@@ -116,7 +123,7 @@ function PatientSchedule() {
             <input 
               type="date" 
               value={selectedDate} 
-              min={new Date().toISOString().split('T')[0]} 
+              min={getLocalDateString()} 
               onChange={(e) => setSelectedDate(e.target.value)} 
               className="w-full p-3 rounded-xl border border-gray-300 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             />
@@ -145,6 +152,7 @@ function PatientSchedule() {
               {slots.map((slot, index) => (
                 <button
                   key={index}
+                  type="button"
                   disabled={!slot.available}
                   onClick={() => setSelectedTime(slot.time)}
                   className={`

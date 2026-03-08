@@ -872,4 +872,27 @@ export default class SecretaryController {
             res.status(500).json({ message: "Erro ao atualizar status do documento." });
         }
     }
+
+    static async getAllAppointments(req: Request, res: Response): Promise<void> {
+        try {
+            const { Appointment } = require('../models/Appointment');
+            
+            //filtro consultas futuras
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+            const appointments = await Appointment.find({
+                status: 'Scheduled',
+                date: { $gte: startOfToday }
+            })
+            .populate('patient', 'name')
+            .populate('doctor', 'name')
+            .sort({ date: 1 }); //mais proximos primeiros
+
+            res.status(200).json({ appointments });
+        } catch (error) {
+            console.error(error);
+            res.status(500).json({ message: "Erro ao buscar próximas consultas." });
+        }
+    }
 }

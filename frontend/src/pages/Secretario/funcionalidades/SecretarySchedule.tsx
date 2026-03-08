@@ -22,6 +22,13 @@ interface Slot {
   available: boolean;
 }
 
+//correcao de fuso
+const getLocalDateString = () => {
+  const date = new Date();
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().split('T')[0];
+};
+
 function SecretarySchedule() {
   const { setFlashMessage } = useFlashMessage();
   const navigate = useNavigate();
@@ -32,19 +39,18 @@ function SecretarySchedule() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [selectedDoctor, setSelectedDoctor] = useState('');
   
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  //data corrigida como valor inicial
+  const [selectedDate, setSelectedDate] = useState(getLocalDateString());
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selectedTime, setSelectedTime] = useState('');
   const [notes, setNotes] = useState('');
   const [loadingSlots, setLoadingSlots] = useState(false);
 
   useEffect(() => {
-    //busca todos os pacientes
     api.get('/secretary/all-patients')
       .then((response) => setPatients(response.data.patients || response.data))
       .catch((err) => console.error("Erro ao carregar pacientes", err));
 
-    //busca todos os médicos
     api.get('/secretary/doctors') 
       .then((response) => setDoctors(response.data.doctors || response.data))
       .catch((err) => console.error("Erro ao carregar médicos", err));
@@ -148,7 +154,8 @@ function SecretarySchedule() {
             <input 
               type="date" 
               value={selectedDate} 
-              min={new Date().toISOString().split('T')[0]} 
+              //data local
+              min={getLocalDateString()} 
               onChange={(e) => setSelectedDate(e.target.value)} 
               className="w-full p-3 rounded-xl border border-gray-300 outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             />

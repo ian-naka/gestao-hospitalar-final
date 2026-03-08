@@ -20,6 +20,7 @@ import EditDoctor from './pages/Secretario/funcionalidades/EditDoctor';
 import EditPatient from './pages/Secretario/funcionalidades/EditPatients';
 import SecretarySchedule from './pages/Secretario/funcionalidades/SecretarySchedule';
 import SecretaryHistory from './pages/Secretario/funcionalidades/SecretaryHistory';
+import SecretaryNext from './pages/Secretario/funcionalidades/SecretaryNext';
 
 //doutor
 import DoctorSchedule from './pages/Doctors/funcionalidades/DoctorSchedule';
@@ -103,6 +104,11 @@ function App() {
               <Route path="/secretario/historico" element={
                 <PrivateRoute role="Secretary">
                   <SecretaryHistory />
+                </PrivateRoute>
+              } />
+              <Route path="/secretario/proximas-consultas" element={
+                <PrivateRoute role="Secretary">
+                  <SecretaryNext />
                 </PrivateRoute>
               } />
               
