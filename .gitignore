@@ -18,3 +18,5 @@ uploads/*
 *.jpg
 *.jpeg
 *.png
+repomix-output.xml
+repomix-output.txt
