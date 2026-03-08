@@ -5,6 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AxiosError } from 'axios';
 
 import Input from '../../../components/form/Input';
+import RegisterFormTemplate from '../../../components/form/RegisterFormTemplate';
 import SubmitButton from '../../../components/form/SubmitButton';
 
 import { sanitizeSearchInput, formatPhone, formatCRM, formatCPF } from '../../../utils/formatters';
@@ -16,7 +17,7 @@ function RegisterDoctor() {
     email: '',
     phone: '',
     crm: '',
-    specialties: '', 
+    specialties: '',
     password: '',
     confirmpassword: '',
   });
@@ -54,14 +55,14 @@ function RegisterDoctor() {
     const userData = {
       ...user,
       specialties: specialtiesArray,
-      role: 'Doctor', 
+      role: 'Doctor',
     };
 
     try {
       await api.post('/secretary/create-user', userData);
 
       setFlashMessage('Médico cadastrado com sucesso!', 'success');
-      navigate('/'); 
+      navigate('/');
     } catch (error) {
       const err = error as AxiosError<{ message: string; errors?: string[] }>;
       const msg = err.response?.data?.errors?.[0] || err.response?.data?.message || 'Erro ao cadastrar médico.';
@@ -72,7 +73,7 @@ function RegisterDoctor() {
   return (
     <section className="py-10 flex justify-center bg-gray-50 min-h-screen animate-fade-in-down">
       <div className="w-full max-w-4xl px-4">
-        
+
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-800">Novo Médico</h1>
@@ -84,108 +85,34 @@ function RegisterDoctor() {
 
         <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
           <form onSubmit={handleSubmit}>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-              
-              <div className="col-span-2">
-                <Input
-                  text="Nome Completo"
-                  type="text"
-                  name="name"
-                  placeholder="Dr. Nome Completo..."
-                  handleOnChange={handleChange}
-                  value={user.name}
-                  maxLength={125}
-                />
-              </div>
 
-              <div>
-                <Input
-                  text="CPF"
-                  type="text"
-                  name="cpf"
-                  placeholder="000.000.000-00"
-                  handleOnChange={handleChange}
-                  value={user.cpf}
-                  maxLength={14}
-                />
-              </div>
 
-              <div>
-                <Input
-                  text="CRM"
-                  type="text"
-                  name="crm"
-                  placeholder="123456/SP"
-                  handleOnChange={handleChange}
-                  value={user.crm}
-                  maxLength={15}
-                />
-              </div>
-
-              <div>
-                <Input
-                  text="Telefone Celular"
-                  type="text"
-                  name="phone"
-                  placeholder="(00) 90000-0000"
-                  handleOnChange={handleChange}
-                  value={user.phone}
-                  maxLength={15}
-                />
-              </div>
-
-              <div className="col-span-2">
-                <Input
-                  text="Especialidades (Obrigatório)"
-                  type="text"
-                  name="specialties"
-                  placeholder="Digite a área de atuação do médico"
-                  handleOnChange={handleChange}
-                  value={user.specialties}
-                  maxLength={150}
-                />
-              </div>
-
-              <div className="col-span-2 mt-4 mb-2">
-                <hr className="border-gray-100 mb-4" />
-                <h3 className="text-lg font-semibold text-gray-700">Acesso ao Sistema</h3>
-              </div>
-
-              <div className="col-span-2">
-                <Input
-                  text="E-mail de Acesso"
-                  type="email"
-                  name="email"
-                  placeholder="medico@hospital.com"
-                  handleOnChange={handleChange}
-                  value={user.email}
-                  maxLength={100}
-                />
-              </div>
-
-              <div>
-                <Input
-                  text="Senha"
-                  type="password"
-                  name="password"
-                  placeholder="Mínimo 6 caracteres"
-                  handleOnChange={handleChange}
-                  value={user.password}
-                  maxLength={50}
-                />
-              </div>
-              <div>
-                <Input
-                  text="Confirmar Senha"
-                  type="password"
-                  name="confirmpassword"
-                  placeholder="Repita a senha"
-                  handleOnChange={handleChange}
-                  value={user.confirmpassword}
-                  maxLength={50}
-                />
-              </div>
+              <RegisterFormTemplate user={user} handleChange={handleChange}>
+                <div>
+                  <Input
+                    text="CRM"
+                    type="text"
+                    name="crm"
+                    placeholder="123456/SP"
+                    handleOnChange={handleChange}
+                    value={user.crm}
+                    maxLength={15}
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    text="Especialidades (Obrigatório)"
+                    type="text"
+                    name="specialties"
+                    placeholder="Digite a área de atuação do médico"
+                    handleOnChange={handleChange}
+                    value={user.specialties}
+                    maxLength={150}
+                  />
+                </div>
+              </RegisterFormTemplate>
 
             </div>
 

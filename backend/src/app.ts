@@ -21,16 +21,16 @@ const app: Application = express();
 
 // middlewares
 app.use(
-  helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-  })
+    helmet({
+        crossOriginResourcePolicy: { policy: "cross-origin" },
+    })
 );
 
 app.use(cors({
-    credentials: true, 
-    origin: 'http://localhost:5117' 
+    credentials: true,
+    origin: 'http://localhost:5117'
 }));
-app.use(express.json()); 
+app.use(express.json());
 
 app.use((req, res, next) => {
 
@@ -45,10 +45,10 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
-    max: 100, // limite de 100 requisições por IP
-    message: "Muitas requisições criadas a partir deste IP, por favor tente novamente após 15 minutos."
+    max: 200,
+    message: 'Muitas requisições deste IP, tente novamente mais tarde.'
 });
-app.use(limiter);
+//app.use(limiter);
 
 // rotas
 app.use('/auth', authRoutes)
