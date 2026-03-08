@@ -9,6 +9,7 @@ import { z, ZodError } from 'zod';
 import jwt from 'jsonwebtoken';
 import createUserToken from '../helpers/create-user-token';
 import getToken from '../helpers/get-token';
+import fsPromises from 'fs/promises';
 
 interface AuthenticatedRequest extends Request {
     user?: {
@@ -119,9 +120,12 @@ static async login(req: Request, res: Response): Promise<void> {
             if (user.image) {
                 const rootDir = process.cwd(); 
                 const oldImagePath = path.join(rootDir, 'uploads/users', user.image);
-                if (fs.existsSync(oldImagePath)) {
-                    fs.unlinkSync(oldImagePath); 
-                }
+                try {
+            await fsPromises.access(oldImagePath);
+            await fsPromises.unlink(oldImagePath);
+        } catch (e) {
+            //segue o fluxo
+        }
             }
             user.image = req.file.filename;
         }

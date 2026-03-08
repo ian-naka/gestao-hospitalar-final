@@ -48,7 +48,7 @@ const limiter = rateLimit({
     max: 100, // limite de 100 requisições por IP
     message: "Muitas requisições criadas a partir deste IP, por favor tente novamente após 15 minutos."
 });
-//app.use(limiter);
+app.use(limiter);
 
 // rotas
 app.use('/auth', authRoutes)
