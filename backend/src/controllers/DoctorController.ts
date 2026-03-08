@@ -31,46 +31,33 @@ export default class DoctorController {
 
             const data = scheduleSchema.parse(req.body);
 
-            const now = new Date();
+            const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+            const startOfToday = new Date(`${todayStr}T00:00:00.000Z`);
 
-            //busca todas as consultas futuras e agendadas pelo médico
+            //busca todas as consultas futuras e agendadas pelo médico 
             const futureAppointments = await Appointment.find({
                 doctor: doctorId,
-                date: { $gte: now },
+                date: { $gte: startOfToday },
                 status: 'Scheduled'
             });
-
-            //converte os horarios para minutos
-            const startMinutes = parseTime(data.startTime);
-            const endMinutes = parseTime(data.endTime);
 
             //procura se existe alguma consulta que vai entrar em conflito
             const conflicting = futureAppointments.find(app => {
                 const appDate = new Date(app.date);
-
-                // 
-                if (appDate.getUTCDay() !== data.dayOfWeek) return false;
-
-                const appMinutes = appDate.getUTCHours() * 60 + appDate.getUTCMinutes();
-
-                //conflito: consulta comecando antes ou depois do horario estabelecido
-                if (appMinutes < startMinutes || appMinutes >= endMinutes) {
-                    return true;
-                }
-                return false;
+                return appDate.getUTCDay() === data.dayOfWeek;
             });
 
-            //se achou conflito, bloqueia a requisicao
+            //se achou conflito bloqueia a alteração
             if (conflicting) {
                 const conflictDate = new Date(conflicting.date);
-                const timeStr = `${String(conflictDate.getUTCHours()).padStart(2, '0')}:${String(conflictDate.getUTCMinutes()).padStart(2, '0')}`;
                 const dateStr = conflictDate.toLocaleDateString('pt-BR');
 
                 res.status(422).json({
-                    message: `Você possui pacientes agendados fora desse novo horário no dia ${dateStr}. Cancele essas consultas antes de reduzir sua grade.`
+                    message: `Você possui pacientes agendados para este dia da semana (${dateStr}). Desmarque as consultas antes de alterar as regras da sua grade.`
                 });
                 return; //para a execucao
             }
+
             const schedule = await DoctorSchedule.findOneAndUpdate(
                 { doctor: doctorId, dayOfWeek: data.dayOfWeek },
                 {
@@ -135,9 +122,34 @@ export default class DoctorController {
         try {
             const token = getToken(req);
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+            const doctorId = decoded.id;
+
+            const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+            const startOfToday = new Date(`${todayStr}T00:00:00.000Z`);
+
+            const futureAppointments = await Appointment.find({
+                doctor: doctorId,
+                date: { $gte: startOfToday },
+                status: 'Scheduled'
+            });
+
+            const conflicting = futureAppointments.find(app => {
+                const appDate = new Date(app.date);
+                return appDate.getUTCDay() === Number(dayOfWeek);
+            });
+
+            if (conflicting) {
+                const conflictDate = new Date(conflicting.date);
+                const dateStr = conflictDate.toLocaleDateString('pt-BR');
+
+                res.status(422).json({
+                    message: `Não é possível excluir este dia da semana. Você possui consultas agendadas (ex: ${dateStr}). Desmarque com os pacientes primeiro.`
+                });
+                return;
+            }
 
             await DoctorSchedule.findOneAndDelete({
-                doctor: decoded.id,
+                doctor: doctorId,
                 dayOfWeek: Number(dayOfWeek)
             });
 
@@ -202,6 +214,7 @@ export default class DoctorController {
             res.status(500).json({ message: "Erro ao atualizar internação." });
         }
     }
+
     static async getAppointmentsByDate(req: Request, res: Response): Promise<void> {
         try {
             const { date } = req.query;
@@ -233,6 +246,7 @@ export default class DoctorController {
             res.status(500).json({ message: "Erro ao buscar agendamentos do dia." });
         }
     }
+
     static async getPatientList(req: Request, res: Response): Promise<void> {
         try {
             const token = getToken(req);
@@ -255,7 +269,7 @@ export default class DoctorController {
             const appointments = await Appointment.find({
                 doctor: decoded.id,
                 status: 'Scheduled',
-                date: { $gte: startOfDay, $lte: endOfDay } 
+                date: { $gte: startOfDay, $lte: endOfDay }
             })
                 .populate('patient', 'name _id')
                 .sort({ date: 1 });
@@ -280,8 +294,4 @@ export default class DoctorController {
             res.status(500).json({ message: "Erro ao carregar lista de pacientes." });
         }
     }
-}
-function parseTime(timeStr: string): number {
-    const [hours, minutes] = timeStr.split(':').map(Number);
-    return hours * 60 + minutes;
 }

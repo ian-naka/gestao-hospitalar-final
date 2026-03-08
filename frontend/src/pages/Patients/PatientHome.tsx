@@ -3,9 +3,9 @@ import { Context } from '../../context/UserContext';
 import ActionCard from '../../components/dashboard/ActionCard';
 import api from '../../utils/api';
 import { formatCPF } from '../../utils/formatters';
-import useFlashMessage from '../../hooks/useFlashMessage'; 
+import useFlashMessage from '../../hooks/useFlashMessage';
 import { AxiosError } from 'axios';
-import { Link } from 'react-router-dom'; 
+import { Link } from 'react-router-dom';
 
 interface Appointment {
   _id: string;
@@ -20,7 +20,7 @@ interface Appointment {
 
 function PatientHome() {
   const { authenticated, userRole } = useContext(Context);
-  const { setFlashMessage } = useFlashMessage(); 
+  const { setFlashMessage } = useFlashMessage();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [canceledAlerts, setCanceledAlerts] = useState<Appointment[]>([]);
   const [patientInfo, setPatientInfo] = useState({
@@ -47,23 +47,23 @@ function PatientHome() {
         const today = new Date();
         const tzOffset = today.getTimezoneOffset() * 60000;
         const localTodayStr = (new Date(Date.now() - tzOffset)).toISOString().split('T')[0];
-        
+
         const dismissedAlerts = JSON.parse(localStorage.getItem('dismissedAlerts') || '[]');
-        
+
         const scheduled = response.data.appointments.filter(
           (app: Appointment) => {
             const appDateStr = app.date.split('T')[0];
             return app.status === 'Scheduled' && appDateStr >= localTodayStr;
           }
         );
-        
+
         const canceled = response.data.appointments.filter(
           (app: Appointment) => {
             const appDateStr = app.date.split('T')[0];
-            return app.status === 'Canceled' && 
-                   app.canceledBy !== 'Patient' &&     
-                   appDateStr >= localTodayStr &&       
-                   !dismissedAlerts.includes(app._id);
+            return app.status === 'Canceled' &&
+              app.canceledBy !== 'Patient' &&
+              appDateStr >= localTodayStr &&
+              !dismissedAlerts.includes(app._id);
           }
         );
 
@@ -71,8 +71,8 @@ function PatientHome() {
         setCanceledAlerts(canceled);
       })
       .catch((err) => console.error("Erro ao carregar consultas:", err));
-      
-  }, []); 
+
+  }, []);
 
   const cancelAppointment = async (id: string) => {
     try {
@@ -86,8 +86,6 @@ function PatientHome() {
     }
   };
 
-  if (!authenticated || userRole !== 'Patient') return null;
-
   const dismissAlert = (id: string) => {
     setCanceledAlerts(prev => prev.filter(app => app._id !== id));
     const dismissed = JSON.parse(localStorage.getItem('dismissedAlerts') || '[]');
@@ -98,7 +96,7 @@ function PatientHome() {
 
   return (
     <section className="py-10">
-      
+
       {canceledAlerts.length > 0 && (
         <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
           <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl shadow-sm">
@@ -117,9 +115,9 @@ function PatientHome() {
                     return (
                       <li key={alert._id} className="bg-blue-100/50 p-3 rounded flex justify-between items-center text-sm text-blue-800 border border-blue-200">
                         <span>
-                          Sua consulta com <strong>Dr(a). {alert.doctor.name}</strong>, agendada para o dia <strong>{alertDate.toLocaleDateString('pt-BR')} às {String(alertDate.getUTCHours()).padStart(2, '0')}:{String(alertDate.getUTCMinutes()).padStart(2, '0')}</strong>, foi cancelada.
+                          Sua consulta com <strong>Dr(a). {alert.doctor.name}</strong>, agendada para o dia <strong>{alertDate.toLocaleDateString('pt-BR', { timeZone: 'UTC' })} às {String(alertDate.getUTCHours()).padStart(2, '0')}:{String(alertDate.getUTCMinutes()).padStart(2, '0')}</strong>, foi cancelada.
                         </span>
-                        <button 
+                        <button
                           onClick={() => dismissAlert(alert._id)}
                           className="ml-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-blue-200 text-blue-500 hover:text-blue-800 transition-colors font-bold"
                           title="Remover aviso"
@@ -139,9 +137,9 @@ function PatientHome() {
       <div className="max-w-5xl mx-auto mb-10 px-4 flex items-center gap-5">
         <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-blue-500 flex items-center justify-center bg-gray-100 shadow-sm">
           {patientInfo.image ? (
-            <img 
-              src={`${import.meta.env.VITE_API_URL}/uploads/users/${patientInfo.image}`} 
-              alt={patientInfo.name} 
+            <img
+              src={`${import.meta.env.VITE_API_URL}/uploads/users/${patientInfo.image}`}
+              alt={patientInfo.name}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -157,21 +155,21 @@ function PatientHome() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-        <ActionCard 
+        <ActionCard
           to="/paciente/consulta"
           title="Agendar Consulta"
           description="Encontre horários livres"
           colorClass="border-blue-500 text-blue-500"
           icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>}
         />
-        <ActionCard 
+        <ActionCard
           to="/paciente/documentos"
           title="Meus Documentos"
           description="Receitas e Atestados"
           colorClass="border-blue-500 text-blue-500"
           icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>}
         />
-        <ActionCard 
+        <ActionCard
           to="/paciente/historico"
           title="Histórico Médico"
           description="Minhas consultas passadas"
@@ -190,7 +188,7 @@ function PatientHome() {
             {appointments.length} Agendada(s)
           </span>
         </div>
-        
+
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
           {appointments.map((app) => {
             const dateObj = new Date(app.date);
@@ -203,12 +201,12 @@ function PatientHome() {
                   <div>
                     <p className="font-bold text-gray-900">Dr(a). {app.doctor.name}</p>
                     <p className="text-xs text-gray-500 font-medium italic">
-                      {dateObj.toLocaleDateString('pt-BR')} às {dateObj.getUTCHours().toString().padStart(2, '0')}:{dateObj.getUTCMinutes().toString().padStart(2, '0')}
+                      {dateObj.toLocaleDateString('pt-BR', { timeZone: 'UTC' })} às {dateObj.getUTCHours().toString().padStart(2, '0')}:{dateObj.getUTCMinutes().toString().padStart(2, '0')}
                     </p>
                     <p className="text-[10px] text-blue-600 font-bold uppercase tracking-tight">{app.doctor.specialties?.join(', ')}</p>
                   </div>
                 </div>
-                <button 
+                <button
                   onClick={() => cancelAppointment(app._id)}
                   className="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest bg-red-50 text-red-600 hover:bg-red-100 transition-all shadow-sm"
                 >
@@ -219,10 +217,10 @@ function PatientHome() {
           })}
           {appointments.length === 0 && (
             <div className="col-span-2 text-center py-10">
-               <p className="text-gray-400 text-sm italic">Você não possui consultas agendadas no momento.</p>
-               <Link to="/paciente/consulta" className="mt-4 inline-block text-blue-600 font-bold text-sm hover:underline">
-                 Agendar minha primeira consulta agora
-               </Link>
+              <p className="text-gray-400 text-sm italic">Você não possui consultas agendadas no momento.</p>
+              <Link to="/paciente/consulta" className="mt-4 inline-block text-blue-600 font-bold text-sm hover:underline">
+                Agendar minha primeira consulta agora
+              </Link>
             </div>
           )}
         </div>

@@ -22,7 +22,7 @@ function SecretaryNext() {
     const fetchAppointments = async () => {
       try {
         const response = await api.get('/secretary/all-appointments');
-        setAppointments(response.data.appointments);
+        setAppointments(response.data.appointments || []);
       } catch (error) {
         console.error("Erro ao buscar as próximas consultas:", error);
         setFlashMessage("Erro ao buscar as consultas agendadas.", "error");
@@ -34,9 +34,14 @@ function SecretaryNext() {
     fetchAppointments();
   }, [setFlashMessage]);
 
-  const filteredAppointments = appointments.filter((app) =>
-    app.doctor?.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // CORREÇÃO: Blindagem do filtro para impedir o crash caso o médico tenha sido deletado
+  const filteredAppointments = appointments.filter((app) => {
+    const docName = app.doctor?.name || '';
+    const patName = app.patient?.name || '';
+    const search = searchTerm.toLowerCase();
+
+    return docName.toLowerCase().includes(search) || patName.toLowerCase().includes(search);
+  });
 
   return (
     <section className="py-10 px-4">
@@ -49,11 +54,11 @@ function SecretaryNext() {
 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <h1 className="text-3xl font-bold text-gray-900">Próximas Consultas Agendadas</h1>
-          
+
           <div className="relative w-full md:w-96">
-            <input 
-              type="text" 
-              placeholder="Buscar..." 
+            <input
+              type="text"
+              placeholder="Buscar por médico ou paciente..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(sanitizeSearchInput(e.target.value))}
               className="w-full p-3 pl-10 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#095bb0] outline-none transition-shadow"
@@ -82,11 +87,12 @@ function SecretaryNext() {
                 {filteredAppointments.length > 0 ? (
                   filteredAppointments.map((app) => {
                     const appDate = new Date(app.date);
-                    const now = new Date();
-                    
-                    const isToday = appDate.getDate() === now.getDate() && 
-                                    appDate.getMonth() === now.getMonth() && 
-                                    appDate.getFullYear() === now.getFullYear();
+
+                    const appDateISO = app.date.split('T')[0];
+                    const localNow = new Date();
+                    localNow.setMinutes(localNow.getMinutes() - localNow.getTimezoneOffset());
+                    const todayISO = localNow.toISOString().split('T')[0];
+                    const isToday = appDateISO === todayISO;
 
                     return (
                       <tr key={app._id} className={`hover:bg-gray-50 transition-colors ${isToday ? 'bg-blue-50/30' : ''}`}>
@@ -106,8 +112,8 @@ function SecretaryNext() {
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                           <div className="text-sm">
-                             Dr(a). <span className="font-medium text-gray-900">{app.doctor?.name || 'Médico Removido'}</span>
+                          <div className="text-sm">
+                            Dr(a). <span className="font-medium text-gray-900">{app.doctor?.name || 'Médico Removido'}</span>
                           </div>
                         </td>
                       </tr>
