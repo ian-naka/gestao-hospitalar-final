@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import { Appointment } from '../models/Appointment';
 
 const scheduleSchema = z.object({
-    dayOfWeek: z.number().min(0).max(6), 
+    dayOfWeek: z.number().min(0).max(6),
     startTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Formato deve ser HH:mm"),
     endTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Formato deve ser HH:mm"),
     slotDuration: z.number().min(10).max(120).optional().default(30)
@@ -32,7 +32,7 @@ export default class DoctorController {
             const data = scheduleSchema.parse(req.body);
 
             const now = new Date();
-            
+
             //busca todas as consultas futuras e agendadas pelo médico
             const futureAppointments = await Appointment.find({
                 doctor: doctorId,
@@ -47,12 +47,12 @@ export default class DoctorController {
             //procura se existe alguma consulta que vai entrar em conflito
             const conflicting = futureAppointments.find(app => {
                 const appDate = new Date(app.date);
-                
+
                 // 
                 if (appDate.getUTCDay() !== data.dayOfWeek) return false;
 
                 const appMinutes = appDate.getUTCHours() * 60 + appDate.getUTCMinutes();
-                
+
                 //conflito: consulta comecando antes ou depois do horario estabelecido
                 if (appMinutes < startMinutes || appMinutes >= endMinutes) {
                     return true;
@@ -65,22 +65,22 @@ export default class DoctorController {
                 const conflictDate = new Date(conflicting.date);
                 const timeStr = `${String(conflictDate.getUTCHours()).padStart(2, '0')}:${String(conflictDate.getUTCMinutes()).padStart(2, '0')}`;
                 const dateStr = conflictDate.toLocaleDateString('pt-BR');
-                
-                res.status(422).json({ 
-                    message: `Você possui pacientes agendados fora desse novo horário no dia ${dateStr}. Cancele essas consultas antes de reduzir sua grade.` 
+
+                res.status(422).json({
+                    message: `Você possui pacientes agendados fora desse novo horário no dia ${dateStr}. Cancele essas consultas antes de reduzir sua grade.`
                 });
                 return; //para a execucao
             }
             const schedule = await DoctorSchedule.findOneAndUpdate(
                 { doctor: doctorId, dayOfWeek: data.dayOfWeek },
-                { 
+                {
                     doctor: doctorId,
                     dayOfWeek: data.dayOfWeek,
                     startTime: data.startTime,
                     endTime: data.endTime,
                     slotDuration: data.slotDuration
                 },
-                { new: true, upsert: true } 
+                { new: true, upsert: true }
             );
 
             res.status(200).json({
@@ -97,11 +97,11 @@ export default class DoctorController {
         }
     }
 
-   static async getMySchedule(req: Request, res: Response): Promise<void> {
+    static async getMySchedule(req: Request, res: Response): Promise<void> {
         try {
             const token = getToken(req);
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
-            
+
             let schedule = await DoctorSchedule.find({ doctor: decoded.id }).sort({ dayOfWeek: 1 });
 
             //se o médico nao tem a agenda, cria o padrao
@@ -116,7 +116,7 @@ export default class DoctorController {
                         slotDuration: 30
                     });
                 }
-                
+
                 //insere no banco de dados de uma vez só 
                 await DoctorSchedule.insertMany(defaultSchedules);
                 //busca novamente a lista preenchida
@@ -136,9 +136,9 @@ export default class DoctorController {
             const token = getToken(req);
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
 
-            await DoctorSchedule.findOneAndDelete({ 
-                doctor: decoded.id, 
-                dayOfWeek: Number(dayOfWeek) 
+            await DoctorSchedule.findOneAndDelete({
+                doctor: decoded.id,
+                dayOfWeek: Number(dayOfWeek)
             });
 
             res.status(200).json({ message: "Dia removido da agenda." });
@@ -161,7 +161,7 @@ export default class DoctorController {
             }
 
             const patient = await Patient.findById(patientId);
-            
+
             if (!patient) {
                 res.status(404).json({ message: "Paciente não encontrado." });
                 return;
@@ -171,8 +171,8 @@ export default class DoctorController {
                 const roomRegex = /^\d{3,4}(?:-[A-Z])?$/;
 
                 if (!roomRegex.test(room)) {
-                    res.status(422).json({ 
-                        message: "Número do quarto inválido. Use o padrão '101' ou '101-A'." 
+                    res.status(422).json({
+                        message: "Número do quarto inválido. Use o padrão '101' ou '101-A'."
                     });
                     return;
                 }
@@ -193,7 +193,7 @@ export default class DoctorController {
             const statusVisita = patient.receiveVisitors ? "LIBERADA" : "BLOQUEADA";
             const statusInternacao = patient.isHospitalized ? `INTERNADO (Quarto ${patient.roomNumber})` : "ALTA MÉDICA";
 
-            res.status(200).json({ 
+            res.status(200).json({
                 message: `Status atualizado: ${statusInternacao}. Visitas: ${statusVisita}`,
                 patient
             });
@@ -203,75 +203,83 @@ export default class DoctorController {
         }
     }
     static async getAppointmentsByDate(req: Request, res: Response): Promise<void> {
-    try {
-        const { date } = req.query; 
-        const token = getToken(req);
-        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+        try {
+            const { date } = req.query;
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
 
-        if (!date) {
-            res.status(400).json({ message: "Data é obrigatória." });
-            return;
+            if (!date) {
+                res.status(400).json({ message: "Data é obrigatória." });
+                return;
+            }
+
+            const startOfDay = new Date(`${date}T00:00:00.000Z`);
+            const endOfDay = new Date(`${date}T23:59:59.999Z`);
+
+            const appointments = await Appointment.find({
+                doctor: decoded.id,
+                date: { $gte: startOfDay, $lte: endOfDay },
+                status: { $ne: 'Canceled' }
+            }).select('date');
+
+            const bookedTimes = appointments.map(app => {
+                const d = new Date(app.date);
+                return d.getUTCHours().toString().padStart(2, '0') + ":" +
+                    d.getUTCMinutes().toString().padStart(2, '0');
+            });
+
+            res.status(200).json(bookedTimes);
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao buscar agendamentos do dia." });
         }
-
-        const startOfDay = new Date(`${date}T00:00:00.000Z`);
-        const endOfDay = new Date(`${date}T23:59:59.999Z`);
-
-        const appointments = await Appointment.find({
-            doctor: decoded.id,
-            date: { $gte: startOfDay, $lte: endOfDay },
-            status: { $ne: 'Canceled' }
-        }).select('date'); 
-
-        const bookedTimes = appointments.map(app => {
-            const d = new Date(app.date);
-            return d.getUTCHours().toString().padStart(2, '0') + ":" + 
-                   d.getUTCMinutes().toString().padStart(2, '0');
-        });
-
-        res.status(200).json(bookedTimes);
-    } catch (error) {
-        res.status(500).json({ message: "Erro ao buscar agendamentos do dia." });
     }
-}
-static async getPatientList(req: Request, res: Response): Promise<void> {
-    try {
-        const token = getToken(req);
-        const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
+    static async getPatientList(req: Request, res: Response): Promise<void> {
+        try {
+            const token = getToken(req);
+            const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
 
-        //buscamos os appointment do médico 
-        const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
-        const startOfToday = new Date(`${todayStr}T00:00:00.000Z`);
+            //lê a data enviada pela tela
+            const queryDate = req.query.date as string;
+            let startOfDay, endOfDay;
 
-        const appointments = await Appointment.find({ 
-            doctor: decoded.id,
-            status: 'Scheduled', 
-            date: { $gte: startOfToday }
-        })
-        .populate('patient', 'name _id') //busca o nome no model User
-        .sort({ date: 1 }); //ordena por data e hora
+            if (queryDate) {
+                startOfDay = new Date(`${queryDate}T00:00:00.000Z`);
+                endOfDay = new Date(`${queryDate}T23:59:59.999Z`);
+            } else {
+                const todayStr = new Date(Date.now() - (new Date().getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                startOfDay = new Date(`${todayStr}T00:00:00.000Z`);
+                endOfDay = new Date(`${todayStr}T23:59:59.999Z`);
+            }
 
-        const patientList = appointments.map((app: any) => {
-            const d = new Date(app.date);
-            return {
-                id: app._id,
-                //pega o nome vindo do populate
-                patientId: app.patient?._id || "",
-                patientName: app.patient?.name || "Paciente sem nome",
-                //formata a data e a hora
-                date: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-                time: d.getUTCHours().toString().padStart(2, '0') + ":" + 
-                      d.getUTCMinutes().toString().padStart(2, '0'),
-                fullDate: app.date,
-                reason: app.notes || "",
-                status: app.status
-            };
-        });
+            //busca apenas as consultas do intervalo do dia
+            const appointments = await Appointment.find({
+                doctor: decoded.id,
+                status: 'Scheduled',
+                date: { $gte: startOfDay, $lte: endOfDay } 
+            })
+                .populate('patient', 'name _id')
+                .sort({ date: 1 });
 
-        res.status(200).json(patientList);
-    } catch (error) {
-        res.status(500).json({ message: "Erro ao carregar lista de pacientes." });
+            const patientList = appointments.map((app: any) => {
+                const d = new Date(app.date);
+                return {
+                    id: app._id,
+                    patientId: app.patient?._id || "",
+                    patientName: app.patient?.name || "Paciente sem nome",
+                    date: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+                    time: d.getUTCHours().toString().padStart(2, '0') + ":" +
+                        d.getUTCMinutes().toString().padStart(2, '0'),
+                    fullDate: app.date,
+                    reason: app.notes || "",
+                    status: app.status
+                };
+            });
+
+            res.status(200).json(patientList);
+        } catch (error) {
+            res.status(500).json({ message: "Erro ao carregar lista de pacientes." });
+        }
     }
-}
 }
 function parseTime(timeStr: string): number {
     const [hours, minutes] = timeStr.split(':').map(Number);

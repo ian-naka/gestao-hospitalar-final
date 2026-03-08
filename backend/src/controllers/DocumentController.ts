@@ -103,13 +103,17 @@ export default class DocumentController {
                 res.status(404).json({ message: "Documento não encontrado." });
                 return;
             }
+            
             const token = getToken(req);
             const decoded = jwt.verify(token!, process.env.JWT_SECRET as string) as { id: string };
             
-            const docDoctor = document.doctor as any;
-            const docPatient = document.patient as any;
+            const docDoctor = document.doctor as any || {};
+            const docPatient = document.patient as any || {};
 
-            if (decoded.id !== docDoctor._id.toString() && decoded.id !== docPatient._id.toString()) {
+            const doctorIdStr = docDoctor._id ? docDoctor._id.toString() : '';
+            const patientIdStr = docPatient._id ? docPatient._id.toString() : '';
+
+            if (decoded.id !== doctorIdStr && decoded.id !== patientIdStr) {
                 res.status(403).json({ message: "Acesso negado a este documento." });
                 return;
             }
@@ -118,6 +122,12 @@ export default class DocumentController {
                 res.status(403).json({ message: "Este documento ainda não foi aprovado ou emitido completamente." });
                 return;
             }
+
+            // 3. Define valores padrão caso o usuário não exista mais no banco
+            const doctorName = docDoctor.name || 'Médico Removido';
+            const doctorCrm = docDoctor.crm || 'N/A';
+            const patientName = docPatient.name || 'Paciente Removido';
+            const patientCpf = docPatient.cpf || 'N/A';
 
             const doc = new PDFDocument();
 
@@ -136,9 +146,9 @@ export default class DocumentController {
             doc.fontSize(16).text(document.title.toUpperCase(), { align: 'center', underline: true });
             doc.moveDown();
 
-            //informações
-            doc.fontSize(12).text(`Médico: Dr(a). ${docDoctor.name} (CRM: ${docDoctor.crm})`);
-            doc.text(`Paciente: ${docPatient.name} (CPF: ${docPatient.cpf})`);
+            //informações 
+            doc.fontSize(12).text(`Médico: Dr(a). ${doctorName} (CRM: ${doctorCrm})`);
+            doc.text(`Paciente: ${patientName} (CPF: ${patientCpf})`);
             doc.text(`Data: ${document.createdAt.toLocaleDateString('pt-BR')}`);
             doc.moveDown();
             doc.text('------------------------------------------------------', { align: 'center' });
