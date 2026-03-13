@@ -8,12 +8,12 @@ import useFlashMessage from '../../hooks/useFlashMessage';
 
 function Home() {
   const { authenticated } = useContext(Context);
-  
+
   const [dashboardData, setDashboardData] = useState({
     patients: 0,
     doctors: 0,
     visits: 0,
-    userName: 'Colaborador' 
+    userName: 'Colaborador'
   });
   const [pendingDocs, setPendingDocs] = useState<any[]>([]);
   const { setFlashMessage } = useFlashMessage();
@@ -21,12 +21,17 @@ function Home() {
   useEffect(() => {
     api.get('/secretary/dashboard/summary')
       .then((response) => {
-        setDashboardData(response.data);
+        setDashboardData({
+          patients: response.data.patientsCount || 0,
+          doctors: response.data.doctorsCount || 0,
+          visits: response.data.visitsCount || 0,
+          userName: response.data.userName || 'Colaborador'
+        });
       })
       .catch((err) => {
         console.error("Erro ao carregar dashboard:", err);
         const storedName = localStorage.getItem('userName');
-        if(storedName) setDashboardData(prev => ({...prev, userName: storedName}));
+        if (storedName) setDashboardData(prev => ({ ...prev, userName: storedName }));
       });
 
     api.get('/secretary/documents/pending')
@@ -59,18 +64,18 @@ function Home() {
   return (
     <section className="py-10">
       <div className="max-w-5xl mx-auto mb-12 px-4">
-      <div className="text-center md:text-left">
+        <div className="text-center md:text-left">
           <h1 className="text-3xl md:text-4xl font-medium text-gray-900">
             Secretaria JF Hospitalar
           </h1>
-            <p className="mt-2 text-gray-600 text-base">
-              Bem-vindo(a), 
-              <span className="text-gray-900 font-medium ml-1">
-                {dashboardData.userName}
-              </span>
-            </p>
-    </div>
-  </div>
+          <p className="mt-2 text-gray-600 text-base">
+            Bem-vindo(a),
+            <span className="text-gray-900 font-medium ml-1">
+              {dashboardData.userName}
+            </span>
+          </p>
+        </div>
+      </div>
 
       {pendingDocs.length > 0 && (
         <div className="max-w-5xl mx-auto mb-10 px-4 animate-fade-in-up">
@@ -91,21 +96,21 @@ function Home() {
                         O <strong>Dr(a). {doc.doctor.name}</strong> solicitou a emissão de um(a) <strong>{doc.type === 'Prescription' ? 'Receita' : 'Atestado'}</strong> para o paciente <strong>{doc.patient.name}</strong>. Autoriza?
                       </span>
                       <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                        <button 
+                        <button
                           onClick={() => handleDocumentAction(doc._id, 'Approve')}
                           className="flex-1 sm:flex-none px-4 py-1.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition-colors text-xs"
                         >
                           Sim
                         </button>
                         {confirmRejectId === doc._id ? (
-                          <button 
+                          <button
                             onClick={() => handleDocumentAction(doc._id, 'Reject')}
                             className="flex-1 sm:flex-none px-4 py-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded font-bold hover:bg-blue-100 transition-colors text-xs"
                           >
                             Confirmar
                           </button>
                         ) : (
-                          <button 
+                          <button
                             onClick={() => handleDocumentAction(doc._id, 'Reject')}
                             className="flex-1 sm:flex-none px-4 py-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded font-bold hover:bg-blue-100 transition-colors text-xs"
                           >
@@ -123,12 +128,12 @@ function Home() {
       )}
 
       <div className="max-w-5xl mx-auto mb-12 flex flex-col md:flex-row gap-6 items-center">
-        
+
         <div className="w-full md:w-1/2">
           <Link to="/secretario/pacientes" className="block hover:-translate-y-1 hover:shadow-lg transition-all duration-300 rounded-xl">
-            <StatCard 
-              label="Pacientes Cadastrados e Internação" 
-              value={dashboardData.patients} 
+            <StatCard
+              label="Pacientes Cadastrados e Internação"
+              value={dashboardData.patients}
               colorClass="bg-blue-100 text-blue-500"
               icon={
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-8 h-8">
@@ -167,10 +172,10 @@ function Home() {
       </div>
 
       <div className="max-w-5xl mx-auto">
-        
+
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <ActionCard 
+          <ActionCard
             to="/secretario/paciente/novo"
             title="Novo Paciente"
             description="Cadastro de Novos Pacientes"
@@ -181,7 +186,7 @@ function Home() {
               </svg>
             }
           />
-          <ActionCard 
+          <ActionCard
             to="/secretario/medicos"
             title="Corpo Clínico"
             description="Cadastro e Gerenciamento de Médicos"
@@ -192,7 +197,7 @@ function Home() {
               </svg>
             }
           />
-          <ActionCard 
+          <ActionCard
             to="/secretario/agendar"
             title="Agendar Consulta"
             description="Marcar consulta para pacientes"
@@ -201,7 +206,7 @@ function Home() {
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
             }
           />
-          <ActionCard 
+          <ActionCard
             to="/secretario/historico"
             title="Histórico de Pacientes"
             description="Consultas passadas dos pacientes"
@@ -210,18 +215,18 @@ function Home() {
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
             }
           />
-          <ActionCard 
+          <ActionCard
             to="/secretario/proximas-consultas"
             title="Próximas Consultas"
             description="Agendamentos futuros do sistema"
             colorClass="border-blue-500 text-blue-500"
             icon={
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
               </svg>
             }
           />
-          <ActionCard 
+          <ActionCard
             to="/visitas"
             title="Controle de Visitas"
             description="Gerenciamento de Permissão de Visitas"

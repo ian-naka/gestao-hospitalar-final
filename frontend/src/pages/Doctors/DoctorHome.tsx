@@ -33,7 +33,7 @@ function DoctorHome() {
         setDoctorInfo({
           name: response.data.doctor.name,
           crm: response.data.doctor.crm,
-          specialty: response.data.doctor.specialty || 'Clínico Geral',
+          specialty: response.data.doctor.specialties?.length ? response.data.doctor.specialties.join(', ') : 'Clínico Geral',
           image: response.data.doctor.image || ''
         });
       })

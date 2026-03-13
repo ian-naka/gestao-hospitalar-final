@@ -2,8 +2,8 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 import { boolean } from 'zod';
 
 
-// Nessa parte do código estamos definindo a estrutura do User, com os atributos abaixo.
-export interface userInterface extends Document { 
+//estrutura do user
+export interface userInterface extends Document {
     name: string;
     email: string;
     passwordHash: string;
@@ -13,30 +13,30 @@ export interface userInterface extends Document {
     createdAt: Date;
 }
 
-// Cria um Schema (Model) no banco
+//cria schema
 const UserSchema: Schema = new Schema({
-    name: { 
-        type: String, 
-        required: true 
+    name: {
+        type: String,
+        required: true
     },
-    email: { 
-        type: String, 
-        required: true, 
+    email: {
+        type: String,
+        required: true,
         unique: true // o e-mail será único
     },
     phone: {
         type: String,
         required: true
     },
-    passwordHash: { 
-        type: String, 
-        required: true 
+    passwordHash: {
+        type: String,
+        required: true
     },
     image: { type: String },
-}, { 
-    discriminatorKey: 'role', 
+}, {
+    discriminatorKey: 'role',
     timestamps: true,  // cria campos de createdAt updatedAt   
-    collection: 'users'       
+    collection: 'users'
 });
 
 export const User = mongoose.model<userInterface>('User', UserSchema);
@@ -47,35 +47,35 @@ export interface userPatient extends userInterface {
     cpf: string;
     medicalInsurance?: string;
     receiveVisitors: boolean;
-    isHospitalized?: boolean;      
+    isHospitalized?: boolean;
     roomNumber?: string;
     doctor?: mongoose.Types.ObjectId;
 }
 
 export const Patient = User.discriminator<userPatient>('Patient', new Schema({
-    cpf: { 
-        type: String, 
-        required: true, 
-        unique: true 
+    cpf: {
+        type: String,
+        required: true,
+        unique: true
     },
-    medicalInsurance: { 
-        type: String 
+    medicalInsurance: {
+        type: String
     },
     receiveVisitors: {
         type: Boolean,
         default: false
     },
-    isHospitalized: { 
-        type: Boolean, 
-        default: false 
-    }, 
+    isHospitalized: {
+        type: Boolean,
+        default: false
+    },
     roomNumber: {
         type: String,
-        required: false 
+        required: false
     },
     doctor: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Doctor', 
+        ref: 'Doctor',
         required: false
     }
 }));
@@ -87,28 +87,30 @@ export interface userDoctor extends userInterface {
 }
 
 export const Doctor = User.discriminator<userDoctor>('Doctor', new Schema({
-    cpf: {  
-        type: String, 
-        required: true, 
-        unique: true 
+    cpf: {
+        type: String,
+        required: true,
+        unique: true
     },
     crm: { //credencial de médico
-        type: String, 
-        required: true, 
-        unique: true },
+        type: String,
+        required: true,
+        unique: true
+    },
 
-    specialties: { 
-        type: [String], 
+    specialties: {
+        type: [String],
         required: true,
         validate: [
-            (val: string[]) => val.length > 0, 
+            (val: string[]) => val.length > 0,
             'É obrigatório informar pelo menos uma especialidade.'
         ]
     },
 
     status: { //inatividade do médico ou não
         type: Boolean,
-         default: true }
+        default: true
+    }
 }));
 
 export interface userSecretary extends userInterface {

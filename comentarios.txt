@@ -19,3 +19,29 @@ npm install
 
 # 5. Instale o "Kit Essencial" (Roteador + Cliente HTTP)
 npm install react-router-dom axios
+
+
+mkdir backend && cd backend
+npm init -y
+
+# Iniciar o TypeScript
+npx tsc --init
+
+# Instalar dependências de produção
+npm install express mongoose zod jsonwebtoken bcryptjs pdfkit cors dotenv
+
+# Instalar dependências de desenvolvimento
+npm install -D typescript ts-node nodemon @types/node @types/express @types/jsonwebtoken @types/bcryptjs @types/cors @types/pdfkit
+
+
+# Criar o projeto via Vite
+npm create vite@latest frontend -- --template react-ts
+cd frontend
+npm install
+
+# Instalar dependências de produção
+npm install react-router-dom axios
+
+# Instalar e configurar Tailwind CSS
+npm install -D tailwindcss postcss autoprefixer
+npx tailwindcss init -p
