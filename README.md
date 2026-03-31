@@ -111,7 +111,7 @@ Stack Tecnológica
 
         Segurança: JSON Web Tokens (JWT), Bcrypt.js, Helmet, Express-Mongo-Sanitize
 
-        Validação e Utilitários: Zod (Schema Validation), PDFKit
+        Validação e Utilitários: Zod (Schema Validation), PDFKit.
 
         Frontend: React, Vite, TypeScript, Tailwind CSS, Axios
 
